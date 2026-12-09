@@ -19,8 +19,9 @@
   <!--
     WordPress-Extra = WordPress-Core (formatting) plus the security and
     correctness sniffs: output escaping, nonce verification, input
-    sanitisation, prepared SQL. WordPress-Docs (docblock style) is not
-    enabled yet; it reports ~1,600 documentation-style findings.
+    sanitisation, prepared SQL. WordPress-Docs checks docblocks: every
+    file, class, function and property is documented, with @param, @return
+    and @throws tags matching the code.
 
     WordPressVIPMinimum adds WordPress VIP's security and performance
     checks. SAM ships on WordPress.org, not VIP hosting, so the rules that
@@ -31,6 +32,7 @@
          caller; VariableAnalysis below still reports unused local variables. -->
     <exclude name="Generic.CodeAnalysis.UnusedFunctionParameter"/>
   </rule>
+  <rule ref="WordPress-Docs"/>
 
   <rule ref="WordPressVIPMinimum">
     <!-- VIP-only wrappers (vip_safe_wp_remote_get) and VIP's read-only
