@@ -28,6 +28,8 @@
  * CSP path can't carry literally. That includes '%', because browsers
  * percent-decode source paths before matching, so /wp%2Djson/ would match
  * /wp-json/.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -38,9 +40,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Turns blocked same-origin script and worker files into exact-path CSP proposals.
+ */
 final class Same_Origin_Source {
 
-	/** source_scheme value marking a row as a path on this site. */
+	/** The source_scheme value marking a row as a path on this site. */
 	public const SCHEME = 'self';
 
 	/** Directives whose default has no 'self', where a same-origin file is otherwise unreachable. */

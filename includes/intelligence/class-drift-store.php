@@ -4,7 +4,7 @@
  * current approved baseline and current state (Phase 3F,
  * .roadmap/phase3_early_plan.md §19 Baseline and Drift).
  *
- * record() upserts on a fingerprint of (category, surface, item_key) only
+ * The record() method upserts on a fingerprint of (category, surface, item_key) only
  * -- not the value -- so a repeatedly-changing item updates the same row
  * (new_value + last_seen_at refreshed, old_value stays anchored to what
  * the baseline actually said) instead of accumulating a new row every
@@ -12,6 +12,8 @@
  * recorded; resolve() is the only way a row is ever marked 'resolved',
  * and only Drift_Scanner calls it, when a previously-drifted item reverts
  * to match the baseline again.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,13 +24,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores and reviews drift records found by Drift_Scanner.
+ */
 final class Drift_Store {
 
 	public const DISPOSITIONS = array( 'unexplained', 'expected', 'approved', 'resolved' );
 
 	public const RISK_LEVELS = array( 'low', 'medium', 'high', 'critical', 'unknown' );
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns drift records, critical and high risk first, then most recently seen.
+	 *
+	 * @param string $disposition_filter Disposition to filter by; empty or unknown returns every record.
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all( string $disposition_filter = '' ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_drift_records';
@@ -136,6 +146,9 @@ final class Drift_Store {
 	 * insert and never touched again (see record()'s own docblock), so this
 	 * counts newly-detected changes in the window, not still-open changes
 	 * from any time that merely matched again recently.
+	 *
+	 * @param int $since_hours Window length in hours (minimum 1).
+	 * @return int Number of drift rows first seen in the window.
 	 */
 	public function count_detected_since( int $since_hours ): int {
 		global $wpdb;
@@ -152,7 +165,14 @@ final class Drift_Store {
 		);
 	}
 
-	/** Marks a still-open drift row resolved -- only Drift_Scanner calls this, when an item reverts to match the baseline. */
+	/**
+	 * Marks a still-open drift row resolved -- only Drift_Scanner calls this, when an item reverts to match the baseline.
+	 *
+	 * @param string $category Category.
+	 * @param string $surface  Surface slug.
+	 * @param string $item_key Item key.
+	 * @return void
+	 */
 	public function resolve( string $category, string $surface, string $item_key ): void {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_drift_records';

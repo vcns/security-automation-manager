@@ -9,6 +9,8 @@
  *
  * Requirements Namecheap imposes: API access enabled on the account and this
  * server's public IP whitelisted (Profile > Tools > API Access).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Namecheap.
+ */
 class Provider_Namecheap extends Dns_Provider {
 
 	private const API = 'https://api.namecheap.com/xml.response';
@@ -100,7 +105,12 @@ class Provider_Namecheap extends Dns_Provider {
 	}
 
 	/**
-	 * @param callable(array,string):array $mutate Receives (hosts, relative name), returns new hosts.
+	 * Reads the zone's full host list, applies $mutate and writes the result back.
+	 *
+	 * @param string   $fqdn   Fully qualified record name.
+	 * @param callable $mutate Receives (array hosts, string relative name), returns the new hosts array.
+	 * @return void
+	 * @throws \RuntimeException When getHosts or setHosts fails.
 	 */
 	private function modify_hosts( string $fqdn, callable $mutate ): void {
 		$zone = $this->zone( $fqdn );

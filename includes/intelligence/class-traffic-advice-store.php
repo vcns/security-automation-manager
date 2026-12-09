@@ -5,6 +5,8 @@
  * The same presence and last-fetch record as Humans_Txt_Store, plus whether
  * the response carried the media type prefetch proxies require: a file
  * served as anything else is ignored by them (see Traffic_Advice).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches and caches what this site serves at /.well-known/traffic-advice.
+ */
 final class Traffic_Advice_Store {
 
 	public const CONTENT_OPTION = 'wp_sam_traffic_advice_content';
@@ -25,10 +30,16 @@ final class Traffic_Advice_Store {
 
 	public const MEDIA_TYPE_OPTION = 'wp_sam_traffic_advice_media_type_ok';
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher by default; injectable so tests make no HTTP call. */
+	/**
+	 * HTTP GET function: Same_Host_Fetcher by default; injectable so tests make no HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
+	 * Constructor.
+	 *
 	 * @param callable|null $http_get HTTP GET function.
 	 */
 	public function __construct( ?callable $http_get = null ) {
@@ -131,7 +142,12 @@ final class Traffic_Advice_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, keeping the cached content.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( self::STATUS_OPTION, 'failed' );
 		return array(

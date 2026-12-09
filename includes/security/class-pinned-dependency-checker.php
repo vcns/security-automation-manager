@@ -33,6 +33,8 @@
  * Bounded: at most MAX_ROWS_PER_RUN rows per run, least recently attempted
  * first, so a large inventory is covered over several days instead of in
  * one long request. Self-scheduling like Intelligence\Exception_Scheduler.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -45,6 +47,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Re-hashes pinned third-party files daily and flags any whose content no longer matches the approved hash.
+ */
 final class Pinned_Dependency_Checker {
 
 	public const CHECK_HOOK = 'wp_sam_dependency_hash_check';
@@ -54,12 +59,27 @@ final class Pinned_Dependency_Checker {
 	/** A row attempted more recently than this is skipped (e.g. a cron double-fire). */
 	private const MIN_RECHECK_SECONDS = 20 * HOUR_IN_SECONDS;
 
+	/**
+	 * Audit log that receives drift warnings.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
+	/**
+	 * Constructor.
+	 *
+	 * @param Audit_Log|null $audit Audit log, a new one is created when omitted.
+	 */
 	public function __construct( ?Audit_Log $audit = null ) {
 		$this->audit = null !== $audit ? $audit : new Audit_Log();
 	}
 
+	/**
+	 * Hooks the check and schedules it daily if it isn't already scheduled.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		add_action( self::CHECK_HOOK, array( $this, 'run_check' ) );
 
@@ -69,6 +89,8 @@ final class Pinned_Dependency_Checker {
 	}
 
 	/**
+	 * Re-checks the pinned rows that are due and records each match, drift or fetch failure.
+	 *
 	 * @return array{checked:int, matched:int, drifted:int, failed:int}
 	 */
 	public function run_check(): array {
@@ -80,7 +102,11 @@ final class Pinned_Dependency_Checker {
 		);
 
 		$rows = $this->load_due_rows();
-		/** @var array<string, array{ok:bool, hash?:string, error?:string}> $memo per-run cache keyed by algorithm + URL */
+		/**
+		 * Fetch results for this run, so a URL shared by several rows is fetched once.
+		 *
+		 * @var array<string, array{ok:bool, hash?:string, error?:string}> $memo per-run cache keyed by algorithm + URL
+		 */
 		$memo = array();
 
 		foreach ( $rows as $row ) {
@@ -144,6 +170,11 @@ final class Pinned_Dependency_Checker {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
+	/**
+	 * Counts the pinned rows currently flagged as drifted.
+	 *
+	 * @return int
+	 */
 	public static function drifted_count(): int {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_dependency_inventory';
@@ -159,7 +190,11 @@ final class Pinned_Dependency_Checker {
 
 	// ── Internals ─────────────────────────────────────────────────────────────
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns the pinned rows due for a check, least recently attempted first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function load_due_rows(): array {
 		global $wpdb;
 		$table  = $wpdb->prefix . 'sam_dependency_inventory';
@@ -180,6 +215,12 @@ final class Pinned_Dependency_Checker {
 		return array_slice( $rows, 0, self::MAX_ROWS_PER_RUN );
 	}
 
+	/**
+	 * Records a successful check that matched, clearing any drift and error.
+	 *
+	 * @param int $id Dependency inventory row ID.
+	 * @return void
+	 */
 	private function record_match( int $id ): void {
 		global $wpdb;
 		$now = current_time( 'mysql', true );
@@ -199,6 +240,13 @@ final class Pinned_Dependency_Checker {
 		);
 	}
 
+	/**
+	 * Records a failed fetch as a check error, without marking the row as drifted.
+	 *
+	 * @param int    $id    Dependency inventory row ID.
+	 * @param string $error Fetch error code.
+	 * @return void
+	 */
 	private function record_failure( int $id, string $error ): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- single-row write to this plugin's own table.
@@ -214,7 +262,14 @@ final class Pinned_Dependency_Checker {
 		);
 	}
 
-	/** @param array<string, mixed> $row */
+	/**
+	 * Records drift on a row and logs a warning the first time each new hash is seen.
+	 *
+	 * @param array<string, mixed> $row      Dependency inventory row.
+	 * @param string               $url      URL that was fetched.
+	 * @param string               $observed SRI hash of the fetched content.
+	 * @return void
+	 */
 	private function record_drift( array $row, string $url, string $observed ): void {
 		global $wpdb;
 		$now            = current_time( 'mysql', true );

@@ -14,6 +14,8 @@
  *
  * Pure and read-only, same as Bot_Classifier: takes already-recorded path
  * history, returns a bool, touches nothing.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -24,13 +26,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises scripted enumeration in a source's recent request paths.
+ */
 final class Uri_Pattern_Analyzer {
 
 	/** A run shorter than this proves nothing -- three hits could easily be coincidence. */
 	private const MIN_SEQUENCE_LENGTH = 4;
 
 	/**
+	 * Checks whether the recent paths end in numbers that change by the same step every time.
+	 *
 	 * @param array<int, string> $recent_paths Oldest first, as stored in Scanner_Identity_Store's recent_paths column.
+	 * @return bool True when the paths look like an enumeration.
 	 */
 	public function is_enumerating( array $recent_paths ): bool {
 		$numbers = array();

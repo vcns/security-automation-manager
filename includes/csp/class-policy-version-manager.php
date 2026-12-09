@@ -1,6 +1,8 @@
 <?php
 /**
  * Captures and compares immutable CSP policy snapshots.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,8 +15,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Captures and compares immutable snapshots of each surface's effective CSP.
+ */
 class Policy_Version_Manager {
 
+	/**
+	 * Policy builder that produces the policy string stored in each snapshot.
+	 *
+	 * @var Policy_Builder
+	 */
 	private Policy_Builder $builder;
 
 	/**

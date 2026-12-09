@@ -3,6 +3,8 @@
  * INWX driver (JSON-RPC api.domrobot.com, session-cookie auth).
  * Accounts with two-factor login enabled cannot authenticate over the API
  * this way; use a dedicated API sub-account without 2FA.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,10 +17,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Creates and removes ACME challenge TXT records through the INWX DNS API.
+ */
 class Provider_Inwx extends Dns_Provider {
 
 	private const API = 'https://api.domrobot.com/jsonrpc/';
 
+	/**
+	 * Session cookie from the last login, or null before logging in.
+	 *
+	 * @var string|null
+	 */
 	private ?string $cookie = null;
 
 	/**

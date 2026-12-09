@@ -6,6 +6,8 @@
  * Three tabs: Configuration (what to order and how to validate it),
  * Issue / Renew (status and the manual trigger), Install (how the issued
  * certificate reaches the web server).
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

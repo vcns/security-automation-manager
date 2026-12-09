@@ -4,12 +4,14 @@
  * requested -- see Robots_Rules_Store's own docblock for the shared fetch/
  * cache reasoning).
  *
- * humans.txt is an informal credits/colophon convention with no directive
+ * The humans.txt file is an informal credits/colophon convention with no directive
  * syntax at all -- there is nothing here to parse into a rule, so there is
  * no compliance detector alongside Humans_Txt_Detector's plain "was this
  * examined" visit signal. This store exists only to give an administrator
  * the same presence/last-fetch visibility Robots.txt Rules already gives,
  * for consistency across every well-known file this plugin tracks.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,9 +22,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches and caches this site's own /humans.txt and its last fetch status.
+ */
 final class Humans_Txt_Store {
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function: Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
@@ -127,7 +136,12 @@ final class Humans_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Clears the cached content after the site answered that it has no /humans.txt.
+	 *
+	 * @param int $code HTTP status code (404 or 410).
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( int $code ): array {
 		delete_option( 'wp_sam_humans_txt_content' );
 		update_option( 'wp_sam_humans_txt_refreshed_at', current_time( 'mysql', true ) );
@@ -140,7 +154,12 @@ final class Humans_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, leaving any cached content in place.
+	 *
+	 * @param string $message Failure message to return.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_humans_txt_last_fetch_status', 'failed' );
 

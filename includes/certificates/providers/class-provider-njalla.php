@@ -1,6 +1,8 @@
 <?php
 /**
  * Njalla driver (njal.la JSON-RPC-style API, token auth).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Njalla.
+ */
 class Provider_Njalla extends Dns_Provider {
 
 	private const API = 'https://njal.la/api/1/';

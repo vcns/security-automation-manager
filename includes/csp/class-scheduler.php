@@ -7,6 +7,8 @@
  *   - Runs Discovery scan, Hash_Manager audit, and Policy_Builder diff.
  *   - Writes results to the scan log via Audit_Log.
  *   - Sends admin email notification on policy changes (optional).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -40,8 +42,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs the daily scheduled scan, purges and well-known-file refreshes.
+ */
 class Scheduler {
 
+	/**
+	 * Audit log that records each scheduled step.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -323,6 +333,9 @@ class Scheduler {
 	 * Drift_Scanner::scan() itself reports that rather than this class
 	 * needing to check first. Failures here are caught by the outer
 	 * try/catch in run_daily_scan() like every other step.
+	 *
+	 * @param \WP_SAM\Plugin $plugin Main plugin instance.
+	 * @return void
 	 */
 	private function run_drift_scan( \WP_SAM\Plugin $plugin ): void {
 		$scanner = new Drift_Scanner(
@@ -548,6 +561,11 @@ class Scheduler {
 		$this->log_well_known_refresh( 'mta_sts_txt', ( new Mta_Sts_Txt_Store() )->refresh() );
 	}
 
+	/**
+	 * Refreshes traffic-advice and logs the outcome.
+	 *
+	 * @return void
+	 */
 	private function refresh_traffic_advice(): void {
 		$this->log_well_known_refresh( 'traffic_advice', ( new Traffic_Advice_Store() )->refresh() );
 	}
@@ -558,7 +576,9 @@ class Scheduler {
 	 * only a genuine `failed` fetch logs at warning and so reaches the
 	 * wp-admin notice queue.
 	 *
+	 * @param string                                          $prefix Audit event name prefix, e.g. 'app_ads_txt'.
 	 * @param array{status:string, count:int, message:string} $result A well-known-file store's refresh() result.
+	 * @return void
 	 */
 	private function log_well_known_refresh( string $prefix, array $result ): void {
 		$this->audit->log(

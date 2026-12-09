@@ -16,6 +16,8 @@
  * value) rather than a nested structure, so Drift_Scanner can diff two
  * snapshots by building a `category|surface|item_key` lookup map from
  * each and comparing, without category-specific diff logic.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,8 +30,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds the snapshot of security-relevant site state that drift is measured against.
+ */
 final class Baseline_State_Builder {
 
+	/**
+	 * Policy builder used to read the CSP headers.
+	 *
+	 * @var Policy_Builder
+	 */
 	private Policy_Builder $policy_builder;
 
 	/**
@@ -41,7 +51,11 @@ final class Baseline_State_Builder {
 		$this->policy_builder = $policy_builder;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Builds every baseline state row.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	public function build(): array {
 		$rows = array();
 
@@ -67,7 +81,12 @@ final class Baseline_State_Builder {
 		return $rows;
 	}
 
-	/** Sha256 of the sorted, JSON-encoded state -- cheap equality check without decoding both sides. */
+	/**
+	 * Sha256 of the sorted, JSON-encoded state -- cheap equality check without decoding both sides.
+	 *
+	 * @param array $state State rows from build().
+	 * @return string Hex SHA-256 digest.
+	 */
 	public function hash( array $state ): string {
 		$sorted = $state;
 		usort(
@@ -80,7 +99,11 @@ final class Baseline_State_Builder {
 		return hash( 'sha256', (string) wp_json_encode( $sorted ) );
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns one row per CSP profile: its mode and nonce-normalised header.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function csp_headers(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'csp_policy_profiles';
@@ -103,7 +126,7 @@ final class Baseline_State_Builder {
 	}
 
 	/**
-	 * build_policy_string() embeds Plugin_Nonce_Manager::get_instance_nonce()
+	 * Policy_Builder::build_policy_string() embeds Plugin_Nonce_Manager::get_instance_nonce()
 	 * -- unique per PHP request/instance by design (that's what makes a CSP
 	 * nonce meaningful as a security control). Comparing the raw header
 	 * across two separate requests would therefore always show "drift" even
@@ -111,13 +134,20 @@ final class Baseline_State_Builder {
 	 * replaced with a fixed placeholder before this value is ever stored or
 	 * diffed -- Drift_Scanner only needs to know whether the *structural*
 	 * policy (mode, sources, hashes, directives) changed.
+	 *
+	 * @param string $header CSP header value.
+	 * @return string The header with every nonce replaced by a fixed placeholder.
 	 */
 	private function normalise_nonce( string $header ): string {
 		$normalised = preg_replace( "/'nonce-[^']+'/", "'nonce-STABLE'", $header );
 		return null !== $normalised ? $normalised : $header;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns one row per header pillar profile: on/off and payload.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function pillar_toggles(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_pillar_profiles';
@@ -137,7 +167,11 @@ final class Baseline_State_Builder {
 		return $rows;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns one row per third-party dependency with its classification.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function dependencies(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_dependency_inventory';
@@ -157,7 +191,11 @@ final class Baseline_State_Builder {
 		return $rows;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns one row per internal asset with its content hash.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function internal_assets(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_internal_asset_inventory';
@@ -177,7 +215,11 @@ final class Baseline_State_Builder {
 		return $rows;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns one row per issued certificate with its expiry.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function certificates(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_certificates';
@@ -204,7 +246,11 @@ final class Baseline_State_Builder {
 		return $rows;
 	}
 
-	/** @return array<int, array{category:string, surface:string, item_key:string, value:string}> */
+	/**
+	 * Returns rows for the WordPress core, active theme and active plugin versions.
+	 *
+	 * @return array<int, array{category:string, surface:string, item_key:string, value:string}>
+	 */
 	private function wordpress_environment(): array {
 		$rows   = array();
 		$rows[] = array(

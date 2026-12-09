@@ -1,6 +1,8 @@
 <?php
 /**
- * easyDNS driver (rest.easydns.net, token + key HTTP Basic).
+ * The easyDNS driver (rest.easydns.net, token + key HTTP Basic).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for easyDNS.
+ */
 class Provider_Easydns extends Dns_Provider {
 
 	private const API = 'https://rest.easydns.net';

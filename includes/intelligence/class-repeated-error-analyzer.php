@@ -18,6 +18,8 @@
  *
  * Pure and read-only, same as the other analyzers: takes already-recorded
  * history, returns a bool, touches nothing.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises a source whose recent requests were mostly errors.
+ */
 final class Repeated_Error_Analyzer {
 
 	/** A run shorter than this proves nothing -- a couple of stray 404s could easily be coincidence. */
@@ -37,7 +42,10 @@ final class Repeated_Error_Analyzer {
 	private const MIN_ERROR_RATIO = 0.7;
 
 	/**
+	 * Checks whether a recent-errors history looks like error probing.
+	 *
 	 * @param array<int, int|bool> $recent_errors Oldest first, as stored in Scanner_Identity_Store's recent_errors column (0/1 ints).
+	 * @return bool True when the sample is large enough and errors make up at least MIN_ERROR_RATIO of it.
 	 */
 	public function is_error_probing( array $recent_errors ): bool {
 		if ( count( $recent_errors ) < self::MIN_SAMPLE_SIZE ) {

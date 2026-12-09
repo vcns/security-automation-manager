@@ -16,6 +16,8 @@
  * whose endpoint set a non-JSON Content-Type (a file download or rendered
  * HTML, which a lock-down policy could break). Filterable
  * (`wp_sam_rest_csp_header`); return '' to send nothing.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -26,15 +28,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Adds a fixed lock-down Content-Security-Policy header to JSON REST API responses.
+ */
 final class Rest_Csp_Header {
 
 	public const DEFAULT_POLICY = "default-src 'none'; frame-ancestors 'none'";
 
+	/**
+	 * Hooks the header into rest_post_dispatch.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		add_filter( 'rest_post_dispatch', array( $this, 'add_header' ), 10, 1 );
 	}
 
 	/**
+	 * Adds the lock-down policy to a JSON response that has no CSP of its own.
+	 *
 	 * @param mixed $response WP_HTTP_Response (normally WP_REST_Response) from rest_post_dispatch.
 	 * @return mixed The same response.
 	 */

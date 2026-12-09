@@ -13,6 +13,8 @@
  * Masking_Builder's own docblock).
  *
  * Rendered by Admin_UI::render_information_masking().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

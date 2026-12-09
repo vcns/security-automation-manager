@@ -24,6 +24,8 @@
  * same trust level already required to write a raw CSP directive
  * override or a Bypass Best Practices toggle -- this is documented risk
  * an admin opts into per rule, not something exposed to request input.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -36,12 +38,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores and validates administrator-authored custom regex detection rules.
+ */
 final class Custom_Rule_Store {
 
 	public const MAX_PATTERN_LENGTH = 500;
 	public const MAX_NAME_LENGTH    = 128;
 
-	/** @return array<int, array<string, mixed>> every stored rule, most recently created first. */
+	/**
+	 * Returns every stored rule.
+	 *
+	 * @return array<int, array<string, mixed>> Every stored rule, most recently created first.
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_custom_detector_rules';
@@ -50,7 +59,12 @@ final class Custom_Rule_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns one stored rule.
+	 *
+	 * @param int $id Rule ID.
+	 * @return array<string, mixed>|null Rule row, or null when it doesn't exist.
+	 */
 	public function get( int $id ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_custom_detector_rules';
@@ -72,6 +86,7 @@ final class Custom_Rule_Store {
 	/**
 	 * Validates and updates an existing rule.
 	 *
+	 * @param int                 $id    Rule ID.
 	 * @param array<string,mixed> $input Raw, unsanitised admin input.
 	 * @return array{success: bool, id: int, errors: array<int,string>}
 	 */
@@ -103,6 +118,10 @@ final class Custom_Rule_Store {
 	 * Compiles $pattern against $sample without persisting anything --
 	 * the "test this rule" tool on the admin page. Returns null (rather
 	 * than throwing) for an invalid pattern, same as a failed preg_match().
+	 *
+	 * @param string $pattern Regex pattern, delimiters included.
+	 * @param string $sample  Text to test the pattern against.
+	 * @return bool|null Whether the pattern matches, or null for an invalid pattern.
 	 */
 	public function test( string $pattern, string $sample ): ?bool {
 		if ( '' === trim( $pattern ) || strlen( $pattern ) > self::MAX_PATTERN_LENGTH || ! self::pattern_compiles( $pattern ) ) {
@@ -113,7 +132,10 @@ final class Custom_Rule_Store {
 	}
 
 	/**
-	 * @param array<string,mixed> $input
+	 * Validates a rule and inserts or updates it.
+	 *
+	 * @param int|null            $id    Rule ID to update, or null to insert a new rule.
+	 * @param array<string,mixed> $input Raw, unsanitised admin input.
 	 * @return array{success: bool, id: int, errors: array<int,string>}
 	 */
 	private function save( ?int $id, array $input ): array {

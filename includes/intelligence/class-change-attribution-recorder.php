@@ -15,6 +15,8 @@
  * this class doesn't attempt. Drift_Scanner's own baseline-vs-current
  * comparison is what surfaces a precise old-&gt;new transition; this log
  * only needs to answer "did something change around this time".
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,8 +27,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records plugin, theme and core updates, plugin activations and deactivations, and theme switches in the change log.
+ */
 final class Change_Attribution_Recorder {
 
+	/**
+	 * Change log that records the events.
+	 *
+	 * @var Change_Log_Store
+	 */
 	private Change_Log_Store $log;
 
 	/**
@@ -124,11 +134,16 @@ final class Change_Attribution_Recorder {
 	}
 
 	/**
-	 * upgrader_process_complete's $hook_extra carries either a single item
+	 * Returns the item identifiers an upgrader_process_complete event covers.
+	 *
+	 * The $hook_extra argument of upgrader_process_complete carries either a single item
 	 * under the singular key (one-at-a-time update) or a list under the
 	 * plural key (bulk update) -- never both, and WordPress core doesn't
 	 * document which a given upgrade path uses, so both are checked.
 	 *
+	 * @param array  $hook_extra   The upgrader's $hook_extra argument.
+	 * @param string $singular_key Key for a single item, such as 'plugin'.
+	 * @param string $plural_key   Key for a list of items, such as 'plugins'.
 	 * @return array<string>
 	 */
 	private function extract_items( array $hook_extra, string $singular_key, string $plural_key ): array {
@@ -142,10 +157,15 @@ final class Change_Attribution_Recorder {
 	}
 
 	/**
-	 * get_plugin_data() reads the file directly and degrades gracefully
+	 * Returns a plugin's installed version, or an empty string when unknown.
+	 *
+	 * The get_plugin_data() function reads the file directly and degrades gracefully
 	 * (empty values, no fatal) if it can't be opened, so this doesn't
 	 * need its own file_exists() guard -- $plugin_file always comes from
 	 * a WordPress core hook that only ever fires for a real plugin file.
+	 *
+	 * @param string $plugin_file Plugin path relative to the plugins directory.
+	 * @return string
 	 */
 	private function plugin_version( string $plugin_file ): string {
 		if ( ! function_exists( 'get_plugin_data' ) ) {

@@ -15,6 +15,8 @@
  *                                 for a pillar with real breakage risk (e.g.
  *                                 Cross-Origin-Opener-Policy,
  *                                 Cross-Origin-Embedder-Policy); '' for none
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

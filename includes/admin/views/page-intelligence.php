@@ -17,6 +17,8 @@
  *   Built-in rows are editable but not deletable.
  *
  * Rendered by Admin_UI::render_intelligence().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

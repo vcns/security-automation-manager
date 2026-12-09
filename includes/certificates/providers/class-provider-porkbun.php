@@ -1,6 +1,8 @@
 <?php
 /**
  * Porkbun DNS driver (api.porkbun.com v3, API key + secret in the body).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Creates and removes ACME challenge TXT records through the Porkbun DNS API.
+ */
 class Provider_Porkbun extends Dns_Provider {
 
 	private const API = 'https://api.porkbun.com/api/json/v3';

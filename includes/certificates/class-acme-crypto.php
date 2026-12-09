@@ -11,6 +11,8 @@
  *
  * No network access and no WordPress dependencies beyond ABSPATH -- kept
  * deliberately self-contained so it is unit-testable in isolation.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Key generation, JWK, JWS signing and CSR helpers for the ACME v2 client.
+ */
 class Acme_Crypto {
 
 	// ── Encoding ──────────────────────────────────────────────────────────────
@@ -41,6 +46,8 @@ class Acme_Crypto {
 	 * Generates a private key and returns it as a PEM string.
 	 *
 	 * @param string $type 'ec-256' (default) or 'rsa-2048'.
+	 * @return string Private key PEM.
+	 * @throws \RuntimeException When OpenSSL cannot generate or export the key.
 	 */
 	public static function generate_key( string $type = 'ec-256' ): string {
 		$config = 'rsa-2048' === $type
@@ -131,6 +138,7 @@ class Acme_Crypto {
 	 * publicly so it's directly testable without forcing a real OpenSSL
 	 * failure, which isn't reliably reproducible across CI hosts.
 	 *
+	 * @param \Throwable $e Exception caught from key generation.
 	 * @return array{ok:false, error:string, detail:string}
 	 */
 	public static function describe_generation_failure( \Throwable $e ): array {
@@ -172,8 +180,10 @@ class Acme_Crypto {
 	/**
 	 * Builds the public JWK for a private key PEM.
 	 *
+	 * @param string $private_key_pem Private key PEM.
 	 * @return array<string,string> JWK with keys in the RFC 7638 lexicographic
 	 *                              order required for thumbprint computation.
+	 * @throws \RuntimeException When the key cannot be loaded or is neither EC nor RSA.
 	 */
 	public static function jwk( string $private_key_pem ): array {
 		$key = openssl_pkey_get_private( $private_key_pem );
@@ -204,6 +214,9 @@ class Acme_Crypto {
 
 	/**
 	 * RFC 7638 JWK thumbprint (used for challenge key authorizations).
+	 *
+	 * @param array $jwk Public JWK.
+	 * @return string Base64url-encoded SHA-256 thumbprint.
 	 */
 	public static function thumbprint( array $jwk ): string {
 		ksort( $jwk );
@@ -215,6 +228,11 @@ class Acme_Crypto {
 	/**
 	 * Signs data with the key, returning a JOSE-format signature.
 	 * EC keys produce ES256 raw R||S (64 bytes); RSA keys produce RS256.
+	 *
+	 * @param string $data            Data to sign.
+	 * @param string $private_key_pem Private key PEM.
+	 * @return string Signature bytes.
+	 * @throws \RuntimeException When the key cannot be loaded or signing fails.
 	 */
 	public static function sign( string $data, string $private_key_pem ): string {
 		$key = openssl_pkey_get_private( $private_key_pem );
@@ -237,6 +255,9 @@ class Acme_Crypto {
 
 	/**
 	 * Returns the JWS "alg" value for a private key PEM.
+	 *
+	 * @param string $private_key_pem Private key PEM.
+	 * @return string 'ES256' for EC keys, otherwise 'RS256'.
 	 */
 	public static function alg( string $private_key_pem ): string {
 		$key     = openssl_pkey_get_private( $private_key_pem );
@@ -249,6 +270,10 @@ class Acme_Crypto {
 	 * JOSE requires. DER integers are variable length (leading zero bytes
 	 * stripped, or one added when the high bit is set); each component must
 	 * be normalised to exactly 32 bytes.
+	 *
+	 * @param string $der DER-encoded ECDSA signature.
+	 * @return string Raw 64-byte R||S signature.
+	 * @throws \RuntimeException When the DER signature is malformed.
 	 */
 	public static function ec_der_to_raw( string $der ): string {
 		$offset = 2; // Skip SEQUENCE header (assumes short-form length; P-256 sigs are < 128 bytes).
@@ -283,6 +308,9 @@ class Acme_Crypto {
 	 *        domain-validated CAs (Let's Encrypt included) ignore everything
 	 *        except the domain names in the issued certificate; these fields
 	 *        matter for CAs and workflows that consume the CSR itself.
+	 * @return string CSR in DER form.
+	 * @throws \InvalidArgumentException When no domains are given.
+	 * @throws \RuntimeException         When the key cannot be loaded or OpenSSL cannot create the CSR.
 	 */
 	public static function csr_der( array $domains, string $private_key_pem, array $subject = array() ): string {
 		if ( empty( $domains ) ) {

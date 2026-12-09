@@ -49,6 +49,8 @@
  *
  * All form submissions are protected by check_admin_referer() and
  * current_user_can('manage_options').
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -129,6 +131,9 @@ use WP_SAM\Security\X_Content_Type_Options_Builder;
 use WP_SAM\Security\X_Frame_Options_Builder;
 use WP_SAM\Security\X_Permitted_Cross_Domain_Policies_Builder;
 
+/**
+ * Registers the plugin's admin pages, notices and form handlers.
+ */
 class Admin_UI {
 
 	/**
@@ -175,6 +180,11 @@ class Admin_UI {
 		'policy_builder/hash_budget_exceeded',
 	);
 
+	/**
+	 * Main plugin instance.
+	 *
+	 * @var Plugin
+	 */
 	private Plugin $plugin;
 
 	/**
@@ -744,6 +754,9 @@ class Admin_UI {
 	 * returning null (or anything else) here previously fataled every wp-admin
 	 * page load with a TypeError, since this method's parameter was typed
 	 * `string` under this plugin's own strict_types declaration.
+	 *
+	 * @param mixed $text Footer text from earlier filter callbacks.
+	 * @return string Empty on this plugin's pages, otherwise the footer text (or '' if it is not a string).
 	 */
 	public function filter_admin_footer_text( mixed $text ): string {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
@@ -1245,8 +1258,13 @@ class Admin_UI {
 	 * Shared renderer for the "simple" per-surface pillar pages -- see
 	 * includes/admin/views/page-pillar-simple.php for the shared template.
 	 *
-	 * @param array<string,string>|null $value_options value => label options, or null for no picker (e.g. X-Content-Type-Options).
+	 * @param string                    $pillar_key    Pillar key, as registered in Pillar_Registry.
+	 * @param string                    $page_title    Page heading.
+	 * @param string                    $header_name   HTTP header the pillar sends.
+	 * @param string                    $intro_html    Pre-escaped introductory HTML shown under the heading.
+	 * @param array<string,string>|null $value_options Value => label options, or null for no picker (e.g. X-Content-Type-Options).
 	 * @param string                    $warning_html  Optional prominent warning notice for a pillar with real breakage risk (e.g. Cross-Origin-Opener-Policy); '' for none.
+	 * @return void
 	 */
 	private function render_pillar_page( string $pillar_key, string $page_title, string $header_name, string $intro_html, ?array $value_options, string $warning_html = '' ): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -1544,7 +1562,12 @@ class Admin_UI {
 		exit;
 	}
 
-	/** @return array<string> Non-empty, trimmed lines from a textarea's raw value. */
+	/**
+	 * Splits a textarea's raw value into lines.
+	 *
+	 * @param string $raw Raw textarea value.
+	 * @return array<string> Non-empty, trimmed lines from a textarea's raw value.
+	 */
 	private function split_lines( string $raw ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', $raw );
 		$lines = false !== $lines ? $lines : array();
@@ -1635,7 +1658,12 @@ class Admin_UI {
 		exit;
 	}
 
-	/** @return string|null A warning when blocking $cidr would block the requesting administrator's own current address, otherwise null. */
+	/**
+	 * Checks whether a block rule would lock out the requesting administrator.
+	 *
+	 * @param string $cidr IP address or CIDR range about to be blocked.
+	 * @return string|null A warning when blocking $cidr would block the requesting administrator's own current address, otherwise null.
+	 */
 	private function ip_rule_lockout_warning( string $cidr ): ?string {
 		$own_ip = Ip_Resolver::resolve();
 		if ( '' === $own_ip || ! ( new Ip_Rule_Store() )->covers( $cidr, $own_ip ) ) {
@@ -2325,7 +2353,13 @@ class Admin_UI {
 		exit;
 	}
 
-	/** The editor for one file on Control → Traffic Controls → Network Intelligence → Well-Known Files. */
+	/**
+	 * The editor for one file on Control → Traffic Controls → Network Intelligence → Well-Known Files.
+	 *
+	 * @param string $key  Well-known file catalogue key.
+	 * @param array  $args Extra query arguments to add to the URL.
+	 * @return string Editor URL.
+	 */
 	public static function well_known_editor_url( string $key, array $args = array() ): string {
 		return add_query_arg(
 			array_merge(
@@ -2664,6 +2698,9 @@ class Admin_UI {
 	 * lookup failure here is treated as inconclusive-but-not-worth-blocking,
 	 * same as "no rule configured" would be.
 	 *
+	 * @param string $rule_type Network rule type, e.g. 'country' or 'asn'.
+	 * @param string $value     Rule value, e.g. a country code or an ASN.
+	 * @param string $surface   Surface the rule would apply to.
 	 * @return string|null A warning message if this save should be held for confirmation, or null if it's safe to proceed (or the check can't run at all, e.g. Geo-IP unconfigured for a country rule -- a documented limitation stated in the admin UI, not a silent bypass).
 	 */
 	private function network_rule_lockout_warning( string $rule_type, string $value, string $surface ): ?string {
@@ -3193,6 +3230,8 @@ class Admin_UI {
 	 * text that stage's own page shows; URLs match those links. See the
 	 * "Admin navigation" section of CLAUDE.md.
 	 *
+	 * @param string $component Audit log component that queued the notice.
+	 * @param string $event     Audit log event name.
 	 * @return array{url: string, label: string}|null
 	 */
 	private function admin_notice_action( string $component, string $event ): ?array {
@@ -4287,7 +4326,7 @@ class Admin_UI {
 	 *   Gate 2 -- No violations recorded within the configured time window.
 	 *   Gate 3 -- No active temporary override that has not yet expired.
 	 *
-	 * @param  string       $surface  CSP surface identifier.
+	 * @param string $surface CSP surface identifier.
 	 * @return true|string  true if all gates pass; a human-readable failure reason string otherwise.
 	 */
 	private function gate_allows_enforce( string $surface ): bool|string {

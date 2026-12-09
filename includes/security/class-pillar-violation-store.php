@@ -21,6 +21,8 @@
  * which COOP/COEP body fields are stable per-occurrence identifiers versus
  * incidental (e.g. a line/column number) to fingerprint on them safely.
  * Revisit once real report payloads are verified.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores COOP and COEP violation reports in sam_pillar_violation_reports.
+ */
 class Pillar_Violation_Store {
 
 	private const MAX_PER_HOUR_PER_PILLAR_SURFACE = 500;
@@ -38,7 +43,14 @@ class Pillar_Violation_Store {
 	private const MAX_DETAIL_BYTES                = 8192;
 
 	/**
-	 * @param array<string,mixed> $detail Raw report body fields, stored as-is (size-capped) in the detail JSON column.
+	 * Records a violation report, or adds to the count of a matching one; reports past the hourly cap per pillar and surface are dropped.
+	 *
+	 * @param string              $pillar      Pillar key.
+	 * @param string              $surface     Surface slug; unknown values are stored as frontend.
+	 * @param string              $report_type Report type.
+	 * @param string              $disposition Disposition: enforce, reporting or report.
+	 * @param array<string,mixed> $detail      Raw report body fields, stored as-is (size-capped) in the detail JSON column.
+	 * @return void
 	 */
 	public function store( string $pillar, string $surface, string $report_type, string $disposition, array $detail ): void {
 		global $wpdb;
@@ -105,6 +117,11 @@ class Pillar_Violation_Store {
 	 * COOP/COEP surface has run quiet long enough to suggest promoting it to
 	 * enforce. The only new read method this table needed -- store() above
 	 * was, until now, the only public method on this class.
+	 *
+	 * @param string $pillar      Pillar key.
+	 * @param string $surface     Surface slug.
+	 * @param int    $since_hours Number of hours to look back.
+	 * @return int Number of distinct violations.
 	 */
 	public function count_since( string $pillar, string $surface, int $since_hours ): int {
 		global $wpdb;

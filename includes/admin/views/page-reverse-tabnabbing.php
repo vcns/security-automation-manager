@@ -7,6 +7,8 @@
  * to target="_blank" links), so the shared page-pillar-simple.php template
  * (which describes "the header is either sent or not sent") doesn't apply
  * verbatim. Same enabled-only table shape as X-Content-Type-Options.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -8,6 +8,8 @@
  * Note: PHP `use` imports are per-file, not inherited through require() --
  * page-scripts.php's own `use` statements do not extend to this file, so it
  * needs its own.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

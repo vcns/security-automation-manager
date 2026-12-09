@@ -6,6 +6,8 @@
  * unsupported by modern browsers, so it is deliberately not offered. CSP's
  * frame-ancestors directive supersedes this header in browsers that support
  * it; this remains a fallback for older browsers that don't.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Sends the X-Frame-Options header on enabled surfaces.
+ */
 class X_Frame_Options_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'x-frame-options';

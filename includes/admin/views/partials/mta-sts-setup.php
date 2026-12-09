@@ -15,6 +15,8 @@
  * Rendered by well-known-file-editor.php.
  *
  * @var array{content:string, saved_at:string, saved_by:int, check:string}|null $wk_saved
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

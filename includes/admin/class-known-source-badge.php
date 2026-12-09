@@ -12,6 +12,8 @@
  * The curated list is intentionally short, not an exhaustive or
  * auto-generated directory -- extend it via the wp_sam_known_source_labels
  * filter (host => label) rather than growing this list unboundedly.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders a display-only "commonly recognised" label for well-known source hosts.
+ */
 final class Known_Source_Badge {
 
 	private const LABELS = array(
@@ -47,6 +52,8 @@ final class Known_Source_Badge {
 	);
 
 	/**
+	 * Returns the label badge for a source host, if it is a recognised one.
+	 *
 	 * @param string $host Lowercase hostname (as stored in
 	 *                      csp_source_inventory.source_host).
 	 * @return string Pre-escaped HTML, or '' when the host isn't in the

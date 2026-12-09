@@ -4,6 +4,8 @@
  *
  * Note GoDaddy's DELETE removes every TXT record at the name; ACME challenge
  * names (_acme-challenge.*) are exclusively ours, so that is acceptable.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Creates and removes ACME challenge TXT records through the GoDaddy DNS API.
+ */
 class Provider_GoDaddy extends Dns_Provider {
 
 	private const API = 'https://api.godaddy.com/v1';

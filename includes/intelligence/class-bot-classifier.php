@@ -66,6 +66,8 @@
  *   'aggressive_unidentified' if so, else 'unclassified' -- the
  *   overwhelming majority of ordinary, unremarkable traffic, deliberately
  *   not asserted as anything more specific than that.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -76,14 +78,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Classifies a scanner identity into one of several bot or crawler states.
+ */
 final class Bot_Classifier {
 
 	private const KNOWN_STATES = array( 'known_crawler', 'known_commercial_scanner', 'known_research_scanner' );
 
 	private const ESCALATED_STAGES = array( 'throttle', 'temporary_block', 'extended_block', 'persistent_block' );
 
+	/**
+	 * Analyzer for URI patterns.
+	 *
+	 * @var Uri_Pattern_Analyzer
+	 */
 	private Uri_Pattern_Analyzer $uri_patterns;
+
+	/**
+	 * Analyzer for request timing.
+	 *
+	 * @var Request_Timing_Analyzer
+	 */
 	private Request_Timing_Analyzer $timing;
+
+	/**
+	 * Analyzer for repeated errors.
+	 *
+	 * @var Repeated_Error_Analyzer
+	 */
 	private Repeated_Error_Analyzer $errors;
 
 	/**
@@ -100,8 +122,11 @@ final class Bot_Classifier {
 	}
 
 	/**
+	 * Returns the classification of a scanner identity.
+	 *
 	 * @param array<string, mixed>      $identity      A sam_scanner_identities row.
 	 * @param array<string, mixed>|null $traffic_block The matching sam_traffic_blocks row for the same (ip, surface), if any.
+	 * @return string Classification key.
 	 */
 	public function classify( array $identity, ?array $traffic_block ): string {
 		$state = (string) ( $identity['verification_state'] ?? 'unknown' );

@@ -12,6 +12,8 @@
  * submit HTML... default posture should therefore be observation unless the
  * protected endpoint is known not to accept HTML"), this is enforce-capable
  * but still defaults to observation only -- see allowed_control_actions().
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Matches HTML and script injection syntax in the request path and query string.
+ */
 final class Html_Injection_Detector extends Pattern_Detector {
 
 	/**

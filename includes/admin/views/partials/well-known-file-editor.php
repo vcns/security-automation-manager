@@ -13,6 +13,8 @@
  * Rendered by page-traffic.php.
  *
  * @var string $well_known_key A key of Well_Known_File_Catalog::files().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

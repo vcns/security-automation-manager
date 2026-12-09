@@ -20,6 +20,8 @@
  * this build's established "a refresh failure never revokes known-good
  * data" pattern (see Intelligence\Rollback_Guard's docblock,
  * docs/remote-config-and-signing.md's failure-scenario guidance).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -30,6 +32,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores and refreshes the Tor Project's public list of exit-node IP addresses.
+ */
 final class Tor_Exit_List_Store {
 
 	private const LIST_URL = 'https://check.torproject.org/torbulkexitlist';
@@ -165,7 +170,12 @@ final class Tor_Exit_List_Store {
 		);
 	}
 
-	/** @return array<int, string> */
+	/**
+	 * Parses the exit list into unique, valid IP addresses, skipping blank and comment lines.
+	 *
+	 * @param string $body Raw exit list contents.
+	 * @return array<int, string>
+	 */
 	private function parse( string $body ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', trim( $body ) );
 		if ( false === $lines ) {
@@ -186,7 +196,12 @@ final class Tor_Exit_List_Store {
 		return array_values( array_unique( $ips ) );
 	}
 
-	/** @param array<int, string> $ips */
+	/**
+	 * Replaces every stored exit node with the given list.
+	 *
+	 * @param array<int, string> $ips Exit-node IP addresses.
+	 * @return void
+	 */
 	private function replace_all( array $ips ): void {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_tor_exit_nodes';
@@ -210,7 +225,12 @@ final class Tor_Exit_List_Store {
 		}
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, keeping the stored exit nodes.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_tor_list_last_fetch_status', 'failed' );
 

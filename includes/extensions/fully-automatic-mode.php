@@ -31,6 +31,8 @@
  * services.php's own docblock) -- until a sam-licensing-service-backed
  * entitlement source is built and wired the same way that file wires
  * today's dormant one.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );

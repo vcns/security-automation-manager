@@ -23,6 +23,8 @@
  *
  * Runs with the daily scan, two minutes after Page_Cache_Purger deals
  * with a policy change, and from Settings → Security Health's "Check now".
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -36,6 +38,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Checks that the CSP visitors actually receive on the home page matches the current frontend policy.
+ */
 final class Delivered_Policy_Check {
 
 	/** The latest result, as returned by run(). */
@@ -83,15 +88,30 @@ final class Delivered_Policy_Check {
 	/** Most entries kept for each of a stale result's 'missing' and 'unexpected' lists. */
 	private const MAX_DIFF_ENTRIES = 20;
 
-	/** @var callable(string):(array|\WP_Error) */
+	/**
+	 * Fetches a URL and returns the response or an error.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $fetch;
 
-	/** @var callable():(array{mode: string, header: string, policy: string}|null) */
+	/**
+	 * Returns the current frontend policy, or null when none is configured.
+	 *
+	 * @var callable():(array{mode: string, header: string, policy: string}|null)
+	 */
 	private $read_policy;
 
+	/**
+	 * Where newly found problems are recorded, or null to record nothing.
+	 *
+	 * @var Audit_Log|null
+	 */
 	private ?Audit_Log $audit;
 
 	/**
+	 * Constructor.
+	 *
 	 * @param callable|null  $fetch       GETs a URL; Same_Host_Fetcher by default, so tests never make a real request.
 	 * @param callable|null  $read_policy Returns the current frontend policy; Frontend_Policy_Reader by default.
 	 * @param Audit_Log|null $audit       Where a newly found problem is recorded (and so shown as an admin notice).
@@ -380,8 +400,9 @@ final class Delivered_Policy_Check {
 	 * header name (Control → Automation Settings → Policy header name) is
 	 * copied to the standard header by the proxy, so either is right.
 	 *
-	 * @param string                                          $name     Header name received, lower-case.
+	 * @param string                                              $name     Header name received, lower-case.
 	 * @param array{mode: string, header: string, policy: string} $expected The current frontend policy.
+	 * @return bool
 	 */
 	private static function header_matches_mode( string $name, array $expected ): bool {
 		$standard = 'report-only' === $expected['mode'] ? 'content-security-policy-report-only' : 'content-security-policy';

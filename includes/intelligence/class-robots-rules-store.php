@@ -28,6 +28,8 @@
  * is_disallowed() is a plain string-prefix match against those rules,
  * which is what WordPress's own default robots.txt output (and the
  * overwhelming majority of real-world ones) actually needs.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -38,11 +40,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches and caches the Disallow rules that apply to every user agent in this site's own /robots.txt.
+ */
 final class Robots_Rules_Store {
 
 	private const MAX_RULES = 200;
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function: Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
@@ -79,7 +88,11 @@ final class Robots_Rules_Store {
 		return false;
 	}
 
-	/** @return array<int, string> */
+	/**
+	 * Returns the cached Disallow rules.
+	 *
+	 * @return array<int, string>
+	 */
 	public function rules(): array {
 		$stored = get_option( 'wp_sam_robots_disallow_rules', array() );
 		return is_array( $stored ) ? $stored : array();
@@ -156,7 +169,12 @@ final class Robots_Rules_Store {
 		);
 	}
 
-	/** @return array<int, string> */
+	/**
+	 * Parses the non-empty Disallow rules from the "User-agent: *" groups, deduplicated and capped.
+	 *
+	 * @param string $body Raw robots.txt contents.
+	 * @return array<int, string>
+	 */
 	private function parse( string $body ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', $body );
 		if ( false === $lines ) {
@@ -188,7 +206,12 @@ final class Robots_Rules_Store {
 		return array_slice( array_values( array_unique( $rules ) ), 0, self::MAX_RULES );
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Clears the cached rules and records that the site has no robots.txt.
+	 *
+	 * @param int $code HTTP status code returned (404 or 410).
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( int $code ): array {
 		delete_option( 'wp_sam_robots_disallow_rules' );
 		update_option( 'wp_sam_robots_rules_refreshed_at', current_time( 'mysql', true ) );
@@ -201,7 +224,12 @@ final class Robots_Rules_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, keeping the cached rules.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_robots_rules_last_fetch_status', 'failed' );
 

@@ -4,6 +4,8 @@
  * (decision ledger, policy version snapshots, discovery audit events),
  * pushing filters down to SQL where the underlying column is real and
  * skipping a source query entirely when the active filters can never match it.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches, merges and sorts Policy Changes timeline events from their three sources.
+ */
 final class Policy_Events_Builder {
 
 	/**
@@ -33,6 +38,10 @@ final class Policy_Events_Builder {
 	 * $filters keys (all optional): type[], event[], surface[], directive[],
 	 * host, risk[], policy_version, suppression ('' | 'active'), actor[],
 	 * detail, when_from, when_to.
+	 *
+	 * @param \wpdb $wpdb    WordPress database handle.
+	 * @param array $filters Active timeline filters, keyed as above.
+	 * @return array Merged events and the truncation flag.
 	 */
 	public static function fetch( \wpdb $wpdb, array $filters ): array {
 		$type_labels  = $filters['type'] ?? array();
@@ -138,6 +147,11 @@ final class Policy_Events_Builder {
 	/**
 	 * In-memory comparator over the merged array. Fields: when, event, type,
 	 * actor, surface, directive, host, risk, policy_version, suppression, detail.
+	 *
+	 * @param array  $events   Merged event rows to sort.
+	 * @param string $sort_key Column key to sort by; unknown keys sort by when.
+	 * @param string $dir      Sort direction: 'ASC' for ascending, anything else for descending.
+	 * @return array Sorted event rows.
 	 */
 	public static function sort( array $events, string $sort_key, string $dir ): array {
 		$field_map = array(

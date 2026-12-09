@@ -2,7 +2,7 @@
 /**
  * Orchestrates the full issue/renew flow:
  *
- *   account -> order -> per-authorization challenge (dns-01 via the
+ *   Account -> order -> per-authorization challenge (dns-01 via the
  *   configured provider, http-01 otherwise) -> propagation wait ->
  *   validation poll -> finalize with CSR -> download -> store -> deploy.
  *
@@ -10,6 +10,8 @@
  * event or the daily renewal check); the admin "Issue / Renew Now" button
  * schedules that event rather than blocking the browser, because dns-01
  * propagation waits are measured in minutes on some providers.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs ACME certificate issue and renewal from order through deployment.
+ */
 class Certificate_Manager {
 
 	private const STATUS_OPTION = 'wp_sam_cert_last_run';
@@ -32,9 +37,32 @@ class Certificate_Manager {
 	/** Maximum polls (10s apart) for authorization/order state transitions. */
 	private const MAX_POLLS = 18;
 
+	/**
+	 * Certificate configuration and storage.
+	 *
+	 * @var Certificate_Store
+	 */
 	private Certificate_Store $store;
+
+	/**
+	 * HTTP-01 challenge handler.
+	 *
+	 * @var Challenge_Http
+	 */
 	private Challenge_Http $http_challenge;
+
+	/**
+	 * Deploys issued certificates.
+	 *
+	 * @var Deployer
+	 */
 	private Deployer $deployer;
+
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -62,7 +90,11 @@ class Certificate_Manager {
 	// these change what production does; the constants below are still what
 	// every call site uses by default. See test/unit/CertificateManagerTest.php.
 
-	/** @return int Maximum poll attempts before giving up. Production: 18. */
+	/**
+	 * Maximum poll attempts before giving up. Production: 18.
+	 *
+	 * @return int Attempt limit.
+	 */
 	protected function poll_max_attempts(): int {
 		return self::MAX_POLLS;
 	}
@@ -77,7 +109,13 @@ class Certificate_Manager {
 		sleep( self::DNS_SETTLE_SECONDS );
 	}
 
-	/** Resolves the configured DNS provider. Production: the real Dns_Provider registry. */
+	/**
+	 * Resolves the configured DNS provider. Production: the real Dns_Provider registry.
+	 *
+	 * @param string $slug        DNS provider slug.
+	 * @param array  $credentials Provider credentials.
+	 * @return Dns_Provider|null The provider, or null if the slug is unknown.
+	 */
 	protected function resolve_dns_provider( string $slug, array $credentials ): ?Dns_Provider {
 		return Dns_Provider::make( $slug, $credentials );
 	}
@@ -132,6 +170,8 @@ class Certificate_Manager {
 	}
 
 	/**
+	 * Returns the outcome of the latest issue or renewal run.
+	 *
 	 * @return array{status:string,detail:string,at:string}
 	 */
 	public function last_run(): array {
@@ -311,6 +351,12 @@ class Certificate_Manager {
 
 	/**
 	 * Polls $fetch until $done returns true. $done may throw to abort early.
+	 *
+	 * @param callable $fetch           Returns the current response body.
+	 * @param callable $done            Returns true once the body is in its final state.
+	 * @param string   $timeout_message Detail appended to the timeout error.
+	 * @return array The body that satisfied $done.
+	 * @throws \RuntimeException When the poll limit is reached.
 	 */
 	private function poll( callable $fetch, callable $done, string $timeout_message ): array {
 		$max_attempts = $this->poll_max_attempts();

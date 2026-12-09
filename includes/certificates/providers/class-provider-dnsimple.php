@@ -1,6 +1,8 @@
 <?php
 /**
  * DNSimple driver (api.dnsimple.com v2, account access token).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,10 +15,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through DNSimple.
+ */
 class Provider_Dnsimple extends Dns_Provider {
 
 	private const API = 'https://api.dnsimple.com/v2';
 
+	/**
+	 * DNSimple account ID, looked up once from the token and cached.
+	 *
+	 * @var string|null
+	 */
 	private ?string $account_id = null;
 
 	/**

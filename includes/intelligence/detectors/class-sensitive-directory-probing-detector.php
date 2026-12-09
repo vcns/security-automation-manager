@@ -7,6 +7,8 @@
  * Pattern_Detector::evaluate() decodes the subject (rawurldecode()) before
  * matching, so a percent-encoded traversal sequence resolves to the same
  * literal text a direct request would.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests for host filesystem paths, including encoded traversal towards them.
+ */
 final class Sensitive_Directory_Probing_Detector extends Pattern_Detector {
 
 	/**

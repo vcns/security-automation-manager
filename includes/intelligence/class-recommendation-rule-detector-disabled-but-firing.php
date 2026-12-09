@@ -24,6 +24,8 @@
  * detector -- a dismissal reopens if the admin touches this detector's
  * configuration again (e.g. toggling it off a second time), not on a fixed
  * timer.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -34,6 +36,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends reviewing a disabled detector that had recent matching activity.
+ */
 final class Recommendation_Rule_Detector_Disabled_But_Firing implements Recommendation_Rule {
 
 	private const LOOKBACK_HOURS = 24 * 7; // 7 days.
@@ -47,7 +52,11 @@ final class Recommendation_Rule_Detector_Disabled_But_Firing implements Recommen
 		return 'detector_disabled_but_firing';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns one recommendation per disabled detector with matches in the lookback window.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		$policy_store    = new Detector_Policy_Store();
 		$event_store     = new Event_Store();
@@ -107,7 +116,12 @@ final class Recommendation_Rule_Detector_Disabled_But_Firing implements Recommen
 		return $recommendations;
 	}
 
-	/** A detector's own description() may be '' (base class default) -- keep the sentence grammatical either way. */
+	/**
+	 * Builds the "why it matters" text. A detector's own description() may be '' (base class default) -- keep the sentence grammatical either way.
+	 *
+	 * @param string $detector_description The detector's own description, possibly empty.
+	 * @return string Explanation text.
+	 */
 	private function why_it_matters_text( string $detector_description ): string {
 		if ( '' === $detector_description ) {
 			return __( "A disabled detector is never evaluated at all -- any further activity matching this pattern will go completely unobserved until it's re-enabled.", 'vcns-security-automation-manager' );

@@ -13,6 +13,8 @@
  * reclassifying the row under Decide → Dependency Classification, either of
  * which clears the drift and drops the recommendation -- no separate
  * dismissal storage needed (see Recommendation_Dismissal_Store's docblock).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -26,15 +28,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends action for each pinned third-party dependency whose file no longer matches its approved hash.
+ */
 final class Recommendation_Rule_Dependency_Hash_Drift implements Recommendation_Rule {
 
 	public const KEY_PREFIX = 'dependency_sri_drift_';
 
+	/**
+	 * Returns the rule ID.
+	 *
+	 * @return string Rule ID.
+	 */
 	public function id(): string {
 		return 'dependency_sri_drift';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Builds one recommendation per drifted dependency inventory row.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		$recommendations = array();
 

@@ -18,6 +18,8 @@
  *
  * Dismissible: see Recommendation_Dismissal_Store's docblock. evidence_
  * changed_at is the pillar/surface row's own sam_pillar_profiles.updated_at.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends promoting a quiet report-only pillar to enforce.
+ */
 final class Recommendation_Rule_Pillar_Enforce_Ready implements Recommendation_Rule {
 
 	private const QUIET_WINDOW_DAYS = 30;
@@ -53,7 +58,11 @@ final class Recommendation_Rule_Pillar_Enforce_Ready implements Recommendation_R
 		return 'pillar_enforce_ready';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns one recommendation per report-only pillar and surface that is ready to enforce.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		global $wpdb;
 

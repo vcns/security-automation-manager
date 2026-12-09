@@ -1,6 +1,8 @@
 <?php
 /**
  * Gandi LiveDNS driver (api.gandi.net v5, personal access token).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Gandi LiveDNS.
+ */
 class Provider_Gandi extends Dns_Provider {
 
 	private const API = 'https://api.gandi.net/v5/livedns';

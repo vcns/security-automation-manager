@@ -2,6 +2,8 @@
 /**
  * Bunny.net DNS driver (api.bunny.net, account API key).
  * TXT records use Bunny's numeric type 3.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Bunny.net DNS.
+ */
 class Provider_Bunny extends Dns_Provider {
 
 	private const API      = 'https://api.bunny.net';
@@ -84,7 +89,11 @@ class Provider_Bunny extends Dns_Provider {
 	}
 
 	/**
+	 * Finds the Bunny.net DNS zone that contains a record name.
+	 *
+	 * @param string $fqdn Full record name.
 	 * @return array{id:int,name:string}
+	 * @throws \RuntimeException When no matching zone is found.
 	 */
 	private function zone( string $fqdn ): array {
 		foreach ( $this->zone_candidates( $fqdn ) as $candidate ) {

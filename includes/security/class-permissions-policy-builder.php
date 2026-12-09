@@ -18,6 +18,8 @@
  * draft form with minimal real browser support. No discovery workflow or
  * Decision Engine wiring either -- deferred until a pillar genuinely
  * needs it, per the same reasoning as the other simple pillars.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and emits the Permissions-Policy header from each surface's directive settings.
+ */
 class Permissions_Policy_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'permissions-policy';
@@ -111,6 +116,9 @@ class Permissions_Policy_Builder extends Pillar_Header_Builder {
 	}
 
 	/**
+	 * Reads the configured directives from a pillar profile.
+	 *
+	 * @param array $profile Pillar profile row.
 	 * @return array<string,string> directive => sanitized token, unknown
 	 *                               directives and invalid tokens dropped.
 	 */

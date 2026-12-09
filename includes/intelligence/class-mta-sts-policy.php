@@ -17,6 +17,8 @@
  * never names any other domain: the mail servers a policy lists are the
  * ones the administrator types, or the ones this domain's own MX records
  * name (Mail_Dns).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds, parses, checks and fetches this site's MTA-STS policy.
+ */
 final class Mta_Sts_Policy {
 
 	public const PATH = '/.well-known/mta-sts.txt';
@@ -84,6 +89,9 @@ final class Mta_Sts_Policy {
 	/**
 	 * Fetches the policy the way RFC 8461 §3.3 says mail servers do: over
 	 * HTTPS with a valid certificate, following no redirect.
+	 *
+	 * @param string $url Policy URL.
+	 * @return array|\WP_Error wp_remote_get() response, or an error.
 	 */
 	public static function fetch( string $url ): array|\WP_Error {
 		return wp_remote_get(
@@ -101,6 +109,9 @@ final class Mta_Sts_Policy {
 	/**
 	 * Why a mail server couldn't use this response as a policy, or null
 	 * when it could. Never says where a redirect pointed.
+	 *
+	 * @param array|\WP_Error $response Response returned by fetch().
+	 * @return string|null Reason, or null when the response is usable.
 	 */
 	public static function unusable_reason( array|\WP_Error $response ): ?string {
 		if ( is_wp_error( $response ) ) {
@@ -130,6 +141,7 @@ final class Mta_Sts_Policy {
 	 * (RFC 8461 §3.2 has later ones ignored), every mx line, and unknown
 	 * fields dropped.
 	 *
+	 * @param string $content Policy text.
 	 * @return array{version:?string, mode:?string, max_age:?string, mx:array<int,string>}
 	 */
 	public static function parse( string $content ): array {
@@ -158,6 +170,7 @@ final class Mta_Sts_Policy {
 	 * domain's MX records name a mail server no mx line matches: mail
 	 * servers that follow the policy would stop delivering to it.
 	 *
+	 * @param string                  $content  Policy text.
 	 * @param array<int, string>|null $mx_hosts This domain's mail servers (Mail_Dns::mx_hosts()), or null when unknown.
 	 * @return array<int, string>
 	 */
@@ -220,6 +233,10 @@ final class Mta_Sts_Policy {
 	 * §4.1): exactly, or "*." matching one whole left-most label, so
 	 * *.example.com covers mail.example.com but not example.com or
 	 * a.b.example.com.
+	 *
+	 * @param string $host    Mail server host name.
+	 * @param string $pattern Value of an mx line.
+	 * @return bool Whether the pattern covers the host.
 	 */
 	public static function matches( string $host, string $pattern ): bool {
 		$host    = strtolower( rtrim( $host, '.' ) );
@@ -236,8 +253,10 @@ final class Mta_Sts_Policy {
 	}
 
 	/**
-	 * @param array<int, string> $mx_hosts
-	 * @param array<int, string> $patterns
+	 * Lists the mail servers that none of the mx patterns covers.
+	 *
+	 * @param array<int, string> $mx_hosts Mail server host names.
+	 * @param array<int, string> $patterns Values of the policy's mx lines.
 	 * @return array<int, string> The mail servers no pattern covers.
 	 */
 	public static function uncovered( array $mx_hosts, array $patterns ): array {
@@ -300,12 +319,20 @@ final class Mta_Sts_Policy {
 	 * The id for this version of the policy, for the _mta-sts TXT record.
 	 * Taken from the content, so it changes exactly when the policy does
 	 * and re-saving the same text keeps it.
+	 *
+	 * @param string $content Policy text.
+	 * @return string Policy id.
 	 */
 	public static function id( string $content ): string {
 		return substr( hash( 'sha256', $content ), 0, 20 );
 	}
 
-	/** The _mta-sts TXT record value for this version of the policy. */
+	/**
+	 * The _mta-sts TXT record value for this version of the policy.
+	 *
+	 * @param string $content Policy text.
+	 * @return string TXT record value.
+	 */
 	public static function dns_record( string $content ): string {
 		return 'v=STSv1; id=' . self::id( $content );
 	}

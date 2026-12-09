@@ -19,6 +19,8 @@
  *
  * Stored as one autoloaded option, so includes() costs no query on a
  * request: WordPress has already loaded it.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,6 +31,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores the site's own declared public addresses and checks whether an IP belongs to the site.
+ */
 final class Own_Address_Store {
 
 	public const OPTION = 'wp_sam_own_addresses';
@@ -43,7 +48,12 @@ final class Own_Address_Store {
 	private const MIN_PREFIX_IPV4 = 16;
 	private const MIN_PREFIX_IPV6 = 48;
 
-	/** True for a loopback or private address, or one this site has declared as its own. */
+	/**
+	 * True for a loopback or private address, or one this site has declared as its own.
+	 *
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
 	public static function includes( string $ip ): bool {
 		if ( '' === $ip ) {
 			return false;
@@ -60,7 +70,11 @@ final class Own_Address_Store {
 		return false;
 	}
 
-	/** @return array<int, string> The saved entries, each a bare address or a CIDR range. */
+	/**
+	 * Returns the saved entries.
+	 *
+	 * @return array<int, string> The saved entries, each a bare address or a CIDR range.
+	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
 		if ( ! is_array( $saved ) ) {
@@ -74,6 +88,7 @@ final class Own_Address_Store {
 	 * separated by commas or spaces). Invalid entries are left out and
 	 * returned with the reason, so the form can show them.
 	 *
+	 * @param string $input Submitted list of addresses and ranges.
 	 * @return array{saved: array<int, string>, rejected: array<int, array{entry: string, reason: string}>}
 	 */
 	public static function save( string $input ): array {
@@ -114,7 +129,12 @@ final class Own_Address_Store {
 		);
 	}
 
-	/** Null when $entry can be saved; otherwise why not, for the administrator. */
+	/**
+	 * Null when $entry can be saved; otherwise why not, for the administrator.
+	 *
+	 * @param string $entry Address or CIDR range, lower-cased.
+	 * @return string|null
+	 */
 	private static function rejection_reason( string $entry ): ?string {
 		$parts   = explode( '/', $entry, 2 );
 		$address = $parts[0];
@@ -144,7 +164,12 @@ final class Own_Address_Store {
 		return null;
 	}
 
-	/** A bare address is shorthand for an exact match, as on IP Rules. */
+	/**
+	 * Returns an entry as a CIDR range. A bare address is shorthand for an exact match, as on IP Rules.
+	 *
+	 * @param string $entry Address or CIDR range.
+	 * @return string
+	 */
 	private static function as_cidr( string $entry ): string {
 		if ( str_contains( $entry, '/' ) ) {
 			return $entry;

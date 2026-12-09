@@ -10,6 +10,8 @@
  * Verification (§20), a future phase, and is not available yet.
  *
  * Rendered by Admin_UI::render_verify().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

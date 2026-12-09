@@ -8,6 +8,8 @@
  * Attribution).
  *
  * Rendered by Admin_UI::render_baseline().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * acme-dns driver (github.com/joohoi/acme-dns) -- the universal answer for
+ * Driver for acme-dns (github.com/joohoi/acme-dns) -- the universal answer for
  * providers without an API.
  *
  * One-time setup: register against an acme-dns server (self-hosted or a
@@ -11,6 +11,8 @@
  * From then on every challenge is fulfilled via the acme-dns API and the
  * real DNS provider never needs API access at all. Works with any provider
  * on the planet, which is why it ships as a first-class driver here.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fulfils ACME challenges by updating TXT records on an acme-dns server.
+ */
 class Provider_Acmedns extends Dns_Provider {
 
 	/**

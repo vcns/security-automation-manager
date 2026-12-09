@@ -1,6 +1,8 @@
 <?php
 /**
  * Option-backed CSP automation configuration.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -11,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads, normalises and saves the per-surface CSP automation configuration.
+ */
 class Automation_Config {
 
 	public const MODE_MANUAL                         = 'manual';
@@ -26,7 +31,7 @@ class Automation_Config {
 	public const SURFACES = Csp_Surfaces::ALL;
 
 	/**
-	 * mode defaults to automatic (high approvals only): every proposed CSP
+	 * Mode defaults to automatic (high approvals only): every proposed CSP
 	 * source below the high-risk threshold is auto-approved into the
 	 * report-only policy on its own evidence, high-risk sources still
 	 * require a human decision. This governs approval only, never
@@ -69,7 +74,11 @@ class Automation_Config {
 	 */
 	public function __construct() {}
 
-	/** @return array<string,string> every registered mode's key => label (available or not, for "requires upgrade" presentation). */
+	/**
+	 * Returns every registered automation mode's label.
+	 *
+	 * @return array<string,string> every registered mode's key => label (available or not, for "requires upgrade" presentation).
+	 */
 	public static function mode_labels(): array {
 		return Automation_Mode_Registry::labels();
 	}
@@ -223,6 +232,9 @@ class Automation_Config {
 	 *   lapsed entitlement or a stale option value from a build that once
 	 *   had a since-removed mode registered can never leave a change
 	 *   auto-applying with no review.
+	 *
+	 * @param string $mode Mode string to normalise.
+	 * @return string A registered, available mode key.
 	 */
 	private function normalise_mode( string $mode ): string {
 		$mode = strtolower( trim( sanitize_text_field( $mode ) ) );

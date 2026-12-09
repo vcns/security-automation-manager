@@ -4,6 +4,8 @@
  *
  * This class is only bundled into the GitHub-channel ZIP. WordPress.org
  * distribution packages exclude it and rely on the plugin directory updater.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Offers plugin updates from the GitHub-channel release manifest through the WordPress updater.
+ */
 final class Github_Update_Checker {
 
 	private const UPDATE_URL          = 'https://vcns.github.io/wp-updates/security-automation-manager/update.json';
@@ -193,6 +198,9 @@ final class Github_Update_Checker {
 	 * doesn't expose a single success/failure flag directly, so this checks
 	 * both places WordPress core surfaces a failure: a WP_Error result, and
 	 * errors recorded on the upgrader's skin.
+	 *
+	 * @param object $upgrader The upgrader passed to upgrader_process_complete.
+	 * @return void
 	 */
 	private function record_applied_update_result( object $upgrader ): void {
 		$result = property_exists( $upgrader, 'result' ) ? $upgrader->result : null;
@@ -362,7 +370,10 @@ final class Github_Update_Checker {
 	}
 
 	/**
-	 * @param array<string,string> $changes
+	 * Merges changes into the stored update diagnostics.
+	 *
+	 * @param array<string,string> $changes Diagnostic fields to set.
+	 * @return void
 	 */
 	private function update_diagnostics( array $changes ): void {
 		$current = get_option( self::DIAGNOSTICS_OPTION, array() );

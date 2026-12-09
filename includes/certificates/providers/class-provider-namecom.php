@@ -1,6 +1,8 @@
 <?php
 /**
  * Name.com driver (api.name.com v4, username + API token, HTTP Basic).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Name.com.
+ */
 class Provider_Namecom extends Dns_Provider {
 
 	private const API = 'https://api.name.com/v4';

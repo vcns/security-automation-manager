@@ -1,6 +1,8 @@
 <?php
 /**
  * Alibaba Cloud DNS (AliDNS) driver (RPC API with HMAC-SHA1 signatures).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Alibaba Cloud DNS (AliDNS).
+ */
 class Provider_Alidns extends Dns_Provider {
 
 	private const API = 'https://alidns.aliyuncs.com/';

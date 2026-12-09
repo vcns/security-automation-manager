@@ -23,6 +23,8 @@
  * (2xx), non-streamed HTML document. Every failure mode -- a parser
  * exception, an unresolvable rewrite, a fatal-error shutdown mid-request --
  * fails open to the original, unmodified response.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -33,12 +35,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class for components that rewrite the rendered HTML body through an output buffer.
+ */
 abstract class Content_Rewriter extends Request_Surface {
 
+	/**
+	 * Whether this instance's output buffer is open.
+	 *
+	 * @var bool
+	 */
 	private bool $buffer_started = false;
-	private ?int $buffer_level   = null;
-	private bool $streamed       = false;
-	private string $surface      = 'frontend';
+
+	/**
+	 * Output buffer level just after this instance opened its buffer.
+	 *
+	 * @var int|null
+	 */
+	private ?int $buffer_level = null;
+
+	/**
+	 * Whether the response has been flushed in chunks, so must not be rewritten.
+	 *
+	 * @var bool
+	 */
+	private bool $streamed = false;
+
+	/**
+	 * Surface detected for the current request.
+	 *
+	 * @var string
+	 */
+	private string $surface = 'frontend';
 
 	/**
 	 * Every Content_Rewriter instance with a currently open buffer, in the
@@ -96,12 +124,19 @@ abstract class Content_Rewriter extends Request_Surface {
 	/**
 	 * Whether this component is enabled for the given surface. Checked once,
 	 * before the (comparatively expensive) buffer is opened at all.
+	 *
+	 * @param string $surface Request surface.
+	 * @return bool True when the component is enabled.
 	 */
 	abstract protected function is_active( string $surface ): bool;
 
 	/**
 	 * Rewrites a completed, eligible HTML response. Must fail open (return
 	 * $html unchanged) on any uncertainty -- never throw.
+	 *
+	 * @param string $html    Complete HTML response.
+	 * @param string $surface Request surface.
+	 * @return string Rewritten HTML, or $html unchanged.
 	 */
 	abstract protected function rewrite( string $html, string $surface ): string;
 
@@ -295,6 +330,10 @@ abstract class Content_Rewriter extends Request_Surface {
 	/**
 	 * Output-buffer callback: rewrites the completed response when eligible.
 	 * Fails open -- any unexpected condition returns the original buffer.
+	 *
+	 * @param string $buffer Buffered output.
+	 * @param int    $phase  Bitmask of PHP_OUTPUT_HANDLER_* flags.
+	 * @return string Rewritten or original output.
 	 */
 	public function filter_output( string $buffer, int $phase ): string {
 		try {
@@ -346,6 +385,11 @@ abstract class Content_Rewriter extends Request_Surface {
 	 * successful (2xx) status, and text/html or application/xhtml+xml
 	 * (from the Content-Type header when present, otherwise a heuristic
 	 * check of the body itself).
+	 *
+	 * @param string      $buffer       Complete response body.
+	 * @param string|null $content_type Content-Type value, or null to read the sent headers.
+	 * @param int|null    $status       HTTP status code, or null to use the current response code.
+	 * @return bool True when the response may be rewritten.
 	 */
 	protected function is_processable_response( string $buffer, ?string $content_type = null, ?int $status = null ): bool {
 		if ( null === $status ) {

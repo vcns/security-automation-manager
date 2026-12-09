@@ -16,6 +16,8 @@
  * underlying entitlement/checkout/webhook infrastructure that mode's
  * availability check depends on, and that other future paid features could
  * reuse the same way.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -57,7 +59,7 @@ add_action(
  * $wpdb/$cc/$p, passed through unchanged so this uses the exact same
  * values the rest of that method's dbDelta() calls do.
  *
- * dbDelta() is additive/idempotent by design -- it only creates or extends
+ * The dbDelta() function is additive/idempotent by design -- it only creates or extends
  * a table to match the given CREATE TABLE statement, and never drops a
  * table or column. On the WordPress.org channel, where this file never
  * loads, this action has no listener at all, so neither table is ever

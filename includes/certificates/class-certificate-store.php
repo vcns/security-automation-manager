@@ -7,6 +7,8 @@
  * live in the sam_certificates table; the private key column is sealed too,
  * so neither a database dump nor a stray phpMyAdmin session yields usable
  * key material.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores certificate configuration, ACME account keys and issued certificates, sealing secrets at rest.
+ */
 class Certificate_Store {
 
 	public const CONFIG_OPTION      = 'wp_sam_cert_config';
@@ -28,6 +33,8 @@ class Certificate_Store {
 	// ── Configuration ─────────────────────────────────────────────────────────
 
 	/**
+	 * Returns the stored certificate configuration with secret fields unsealed.
+	 *
 	 * @return array{
 	 *   domains:array<int,string>, contact_email:string, provider:string,
 	 *   challenge:string, key_type:string, staging:bool, deployment:string,
@@ -86,6 +93,8 @@ class Certificate_Store {
 	 * Persists configuration, sealing secret fields. Secret values that are
 	 * empty strings mean "keep the stored value" so settings forms can render
 	 * placeholder-only password fields.
+	 *
+	 * @param array $config Configuration fields to store.
 	 */
 	public function save_config( array $config ): void {
 		$stored = get_option( self::CONFIG_OPTION, array() );
@@ -181,6 +190,10 @@ class Certificate_Store {
 	/**
 	 * Records an issued certificate. The private key is sealed before write.
 	 *
+	 * @param array  $domains       Domains the certificate covers.
+	 * @param string $key_pem       Certificate private key in PEM format.
+	 * @param string $fullchain_pem Full certificate chain in PEM format.
+	 * @param string $environment   Environment, staging or production.
 	 * @return int Row ID.
 	 */
 	public function insert_certificate( array $domains, string $key_pem, string $fullchain_pem, string $environment ): int {
@@ -214,6 +227,7 @@ class Certificate_Store {
 	/**
 	 * Latest issued certificate row (unsealed key), or null.
 	 *
+	 * @param string|null $environment Environment to filter by, or null for any.
 	 * @return array|null
 	 */
 	public function latest_certificate( ?string $environment = null ): ?array {
@@ -243,6 +257,9 @@ class Certificate_Store {
 	/**
 	 * True when the newest issued production certificate expires within the
 	 * renewal window (or none exists).
+	 *
+	 * @param int $window_days Renewal window in days.
+	 * @return bool
 	 */
 	public function renewal_due( int $window_days = 30 ): bool {
 		$latest = $this->latest_certificate( 'production' );

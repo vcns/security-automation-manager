@@ -5,7 +5,7 @@
  * into the site's folder, so deactivating the plugin puts back whatever
  * the site served before.
  *
- * robots.txt goes through WordPress core's own robots_txt filter, which
+ * The robots.txt file goes through WordPress core's own robots_txt filter, which
  * core applies when it answers /robots.txt. The filter runs last so the
  * saved version is exactly what visitors get, replacing core's default
  * and anything an SEO plugin added -- the editor says so before anyone
@@ -31,6 +31,8 @@
  * Traffic advice is sent as application/trafficadvice+json, the only type
  * prefetch proxies accept, with a 30-minute max-age so an edit reaches
  * them, and any cache in front of the site, within half an hour.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -41,20 +43,43 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Serves the well-known files an administrator saved, through WordPress itself.
+ */
 class Well_Known_File_Server {
 
+	/**
+	 * Saved well-known file contents.
+	 *
+	 * @var Well_Known_File_Store
+	 */
 	private Well_Known_File_Store $store;
 
+	/**
+	 * Sets up the server.
+	 *
+	 * @param Well_Known_File_Store|null $store Saved file store; a new one is created when omitted.
+	 */
 	public function __construct( ?Well_Known_File_Store $store = null ) {
 		$this->store = $store ?? new Well_Known_File_Store();
 	}
 
+	/**
+	 * Hooks the robots.txt filter and the parse_request handler.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		add_filter( 'robots_txt', array( $this, 'filter_robots_txt' ), PHP_INT_MAX );
 		add_action( 'parse_request', array( $this, 'maybe_serve' ), 0 );
 	}
 
-	/** @param mixed $output Core's robots.txt, plus anything earlier filters added. */
+	/**
+	 * Replaces robots.txt with the saved version, when there is one.
+	 *
+	 * @param mixed $output Core's robots.txt, plus anything earlier filters added.
+	 * @return string The saved robots.txt, or $output when none is saved.
+	 */
 	public function filter_robots_txt( $output ): string {
 		return $this->store->content( 'robots' ) ?? (string) $output;
 	}
@@ -91,6 +116,9 @@ class Well_Known_File_Server {
 	/**
 	 * The saved file this request path asks for, or null to let WordPress
 	 * carry on. robots.txt is never answered here (see the class docblock).
+	 *
+	 * @param string $path Request path.
+	 * @return string|null Saved file contents, or null when this path isn't served here.
 	 */
 	public function resolve( string $path ): ?string {
 		$key = Well_Known_File_Catalog::key_for_path( $path );
@@ -106,18 +134,41 @@ class Well_Known_File_Server {
 	// without sending headers or ending the PHP process -- the same split
 	// as Certificates\Challenge_Http.
 
+	/**
+	 * Sends the HTTP status line.
+	 *
+	 * @param int $status HTTP status code.
+	 * @return void
+	 */
 	protected function emit_status( int $status ): void {
 		status_header( $status );
 	}
 
+	/**
+	 * Sends one response header.
+	 *
+	 * @param string $header Complete header line.
+	 * @return void
+	 */
 	protected function emit_header( string $header ): void {
 		header( $header );
 	}
 
+	/**
+	 * Sends the response body.
+	 *
+	 * @param string $body Saved file contents.
+	 * @return void
+	 */
 	protected function emit_body( string $body ): void {
 		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- served as text/plain or JSON with nosniff, never as HTML.
 	}
 
+	/**
+	 * Ends the request.
+	 *
+	 * @return void
+	 */
 	protected function terminate(): void {
 		exit;
 	}

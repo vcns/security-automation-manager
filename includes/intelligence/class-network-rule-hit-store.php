@@ -14,6 +14,8 @@
  * one (never the query string), and when it was first and last seen. Rows
  * are deleted after the data-retention window by Scheduler, like request
  * events.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -24,6 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Daily per-rule, per-address counts of requests blocked by network rules.
+ */
 final class Network_Rule_Hit_Store {
 
 	/** How many days, today included, the admin summaries cover. */
@@ -206,7 +211,12 @@ final class Network_Rule_Hit_Store {
 		return is_int( $deleted ) ? $deleted : 0;
 	}
 
-	/** First UTC date covered by a "last $days days" summary, today included. */
+	/**
+	 * First UTC date covered by a "last $days days" summary, today included.
+	 *
+	 * @param int $days Number of days, today included (minimum 1).
+	 * @return string Date in Y-m-d format.
+	 */
 	private static function since( int $days ): string {
 		return gmdate( 'Y-m-d', time() - ( ( max( 1, $days ) - 1 ) * DAY_IN_SECONDS ) );
 	}

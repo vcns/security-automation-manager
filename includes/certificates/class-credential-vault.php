@@ -12,6 +12,8 @@
  * The derived fallback still defeats a database-only leak; the constant also
  * defeats a full-files+database leak of a *backup* taken before the constant
  * was rotated.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,12 +24,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Encrypts and decrypts stored secrets with libsodium secretbox.
+ */
 class Credential_Vault {
 
 	private const PREFIX = 'sam-v1:';
 
 	/**
 	 * Encrypts a plaintext secret, returning an opaque printable string.
+	 *
+	 * @param string $plaintext Secret to encrypt.
 	 */
 	public static function seal( string $plaintext ): string {
 		if ( '' === $plaintext ) {
@@ -43,6 +50,8 @@ class Credential_Vault {
 	/**
 	 * Decrypts a sealed value. Returns null when the value is malformed or
 	 * fails authentication (wrong key, tampered ciphertext).
+	 *
+	 * @param string $sealed Value produced by seal().
 	 */
 	public static function open( string $sealed ): ?string {
 		if ( '' === $sealed ) {
@@ -68,6 +77,8 @@ class Credential_Vault {
 	/**
 	 * True when a value looks like output of seal() (used by settings forms to
 	 * distinguish "unchanged, already-sealed" from "newly pasted plaintext").
+	 *
+	 * @param string $value Stored value to check.
 	 */
 	public static function is_sealed( string $value ): bool {
 		return str_starts_with( $value, self::PREFIX );
@@ -81,6 +92,8 @@ class Credential_Vault {
 	 * it reaches the admin UI (see docs/credential-vault-assessment.md,
 	 * "Recovery behaviour"); this lets a caller check for it explicitly
 	 * without changing what open() itself returns or how it fails.
+	 *
+	 * @param string $value Stored value to check.
 	 */
 	public static function is_sealed_but_undecryptable( string $value ): bool {
 		return self::is_sealed( $value ) && null === self::open( $value );

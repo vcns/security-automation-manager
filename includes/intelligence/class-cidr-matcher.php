@@ -8,6 +8,8 @@
  * IPv6) and a byte-wise prefix comparison rather than string parsing, so
  * the same logic is correct for both families without a separate code path
  * for each.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -18,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Matches IPv4 and IPv6 addresses against CIDR ranges.
+ */
 final class Cidr_Matcher {
 
 	/**
@@ -52,7 +57,12 @@ final class Cidr_Matcher {
 		'fe80::/10',
 	);
 
-	/** True for any LOCAL_CIDRS address -- the one check every "never auto-block" path shares. */
+	/**
+	 * True for any LOCAL_CIDRS address -- the one check every "never auto-block" path shares.
+	 *
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
 	public static function is_local( string $ip ): bool {
 		return self::ip_in_any_cidr( $ip, self::LOCAL_CIDRS );
 	}
@@ -102,7 +112,11 @@ final class Cidr_Matcher {
 	}
 
 	/**
-	 * @param array<string> $cidrs
+	 * Checks whether an IP address falls inside any of the given CIDR ranges.
+	 *
+	 * @param string        $ip    IP address.
+	 * @param array<string> $cidrs Ranges in CIDR notation.
+	 * @return bool True when the address is inside at least one range.
 	 */
 	public static function ip_in_any_cidr( string $ip, array $cidrs ): bool {
 		foreach ( $cidrs as $cidr ) {

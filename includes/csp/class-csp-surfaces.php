@@ -1,6 +1,8 @@
 <?php
 /**
  * The site surfaces Content-Security-Policy applies to.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
