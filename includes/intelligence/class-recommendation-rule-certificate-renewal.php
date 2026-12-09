@@ -13,6 +13,8 @@
  * record of its own (see Recommendation_Dismissal_Store's docblock) -- an
  * administrator managing this domain's TLS elsewhere (host/CDN) may
  * deliberately want to silence this until something actually changes.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends renewing the production TLS certificate when it has expired or is due for renewal.
+ */
 final class Recommendation_Rule_Certificate_Renewal implements Recommendation_Rule {
 
 	/**
@@ -36,7 +41,11 @@ final class Recommendation_Rule_Certificate_Renewal implements Recommendation_Ru
 		return 'certificate_renewal_due';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns a recommendation when the latest production certificate has expired or is due for renewal.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		$store  = new Certificate_Store();
 		$config = $store->get_config();

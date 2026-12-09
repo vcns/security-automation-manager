@@ -8,6 +8,8 @@
  * policies()) and stays there until an administrator explicitly switches
  * it -- mirrors the report-only-until-promoted philosophy this plugin
  * already uses for CSP, applied to traffic enforcement.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -18,13 +20,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores each surface's traffic policy: mode, rate limit and login lockout settings.
+ */
 final class Traffic_Policy_Store {
 
 	public const SURFACES = array( 'frontend', 'admin', 'login', 'api' );
 
 	public const MODES = array( 'observe', 'enforce' );
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns a surface's traffic policy row, or null when it has none.
+	 *
+	 * @param string $surface Surface slug.
+	 * @return array<string, mixed>|null
+	 */
 	public function get( string $surface ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_policies';
@@ -33,7 +43,11 @@ final class Traffic_Policy_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every surface's traffic policy row.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_policies';
@@ -86,7 +100,12 @@ final class Traffic_Policy_Store {
 		return false !== $result;
 	}
 
-	/** True only when the surface has an explicit 'enforce' row -- a missing row is never treated as enforcing. */
+	/**
+	 * True only when the surface has an explicit 'enforce' row -- a missing row is never treated as enforcing.
+	 *
+	 * @param string $surface Surface slug.
+	 * @return bool
+	 */
 	public function is_enforcing( string $surface ): bool {
 		$policy = $this->get( $surface );
 		return null !== $policy && 'enforce' === ( $policy['mode'] ?? '' );

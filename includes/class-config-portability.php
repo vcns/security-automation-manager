@@ -39,6 +39,8 @@
  *   - Never the exporting site's own URL. A file is usually imported into
  *     another copy of the same site, and SAM must never be told about one
  *     (see Same_Host_Fetcher); import never read it anyway.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -52,6 +54,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Exports and imports portable plugin configuration between sites.
+ */
 class Config_Portability {
 
 	public const FORMAT_VERSION = 1;
@@ -86,6 +91,11 @@ class Config_Portability {
 	 */
 	private const CERT_CONFIG_SECRET_FIELDS = array( 'dns_credentials', 'cpanel_token', 'custom_key_pem' );
 
+	/**
+	 * Audit log that records export and import events.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -98,6 +108,8 @@ class Config_Portability {
 	}
 
 	/**
+	 * Builds an export of the portable tables, options and non-secret certificate configuration.
+	 *
 	 * @return array<string,mixed>
 	 */
 	public function export(): array {
@@ -160,6 +172,7 @@ class Config_Portability {
 	 * anything. Callers should validate before showing a confirmation UI,
 	 * then call apply() only after the administrator confirms.
 	 *
+	 * @param mixed $decoded Decoded contents of the uploaded export file.
 	 * @return array{ok:bool, reason?:string, summary?:array<string,int>}
 	 */
 	public function validate( mixed $decoded ): array {
@@ -213,6 +226,7 @@ class Config_Portability {
 	 * writes an option or table this class didn't already decide, by name,
 	 * it was willing to import, regardless of what else the file contains.
 	 *
+	 * @param array $decoded Decoded export that has passed validate().
 	 * @return array{tables_imported:array<int,string>, options_imported:array<int,string>, cert_config_imported:bool}
 	 */
 	public function apply( array $decoded ): array {
@@ -283,6 +297,9 @@ class Config_Portability {
 	 * from an uploaded file -- even if a hand-edited or malicious file
 	 * includes them, Certificate_Store::save_config() only ever receives
 	 * the non-secret subset here.
+	 *
+	 * @param array $imported Certificate config fields from the export.
+	 * @return void
 	 */
 	private function apply_cert_config( array $imported ): void {
 		foreach ( self::CERT_CONFIG_SECRET_FIELDS as $secret_field ) {

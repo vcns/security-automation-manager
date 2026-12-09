@@ -18,6 +18,8 @@
  *   - Stores rollup data for administrator review and future export surfaces.
  *   - Flags a likely competing CSP header when a report's disposition doesn't
  *     match this surface's own configured mode.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -37,6 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Receives CSP and Reporting API violation reports over REST, stores them and learns candidate sources.
+ */
 class Violation_Reporter {
 
 	private const MAX_PER_HOUR_PER_SURFACE_DIRECTIVE = 500;
@@ -63,7 +68,7 @@ class Violation_Reporter {
 		'admin'    => 120,
 		'login'    => 40,
 	);
-	private const FLOOD_CHECK_WINDOW            = 10; // seconds
+	private const FLOOD_CHECK_WINDOW            = 10; // Seconds.
 	private const LEARNABLE_DIRECTIVES          = array(
 		'script-src',
 		'script-src-elem',
@@ -86,10 +91,39 @@ class Violation_Reporter {
 		'coep' => 'cross-origin-embedder-policy',
 	);
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
+
+	/**
+	 * Learning window, or null when source learning is not wired in.
+	 *
+	 * @var Learning_Window|null
+	 */
 	private ?Learning_Window $learning_window;
+
+	/**
+	 * Policy change manager used to propose learned sources.
+	 *
+	 * @var Policy_Change_Manager
+	 */
 	private Policy_Change_Manager $policy_changes;
+
+	/**
+	 * Store for COOP/COEP violation reports.
+	 *
+	 * @var Pillar_Violation_Store
+	 */
 	private Pillar_Violation_Store $pillar_violations;
+
+	/**
+	 * Rate limiter used by the per-IP flood check.
+	 *
+	 * @var Rate_Limiter
+	 */
 	private Rate_Limiter $rate_limiter;
 
 	/**
@@ -129,6 +163,10 @@ class Violation_Reporter {
 	 * been quiet. Used by Recommendation_Rule_Csp_Enforce_Ready to judge
 	 * whether a report-only surface has run long enough without a violation
 	 * to suggest promoting it to enforce.
+	 *
+	 * @param string $surface     Surface slug.
+	 * @param int    $since_hours Look-back window in hours.
+	 * @return int
 	 */
 	public static function count_since( string $surface, int $since_hours ): int {
 		global $wpdb;
@@ -174,6 +212,9 @@ class Violation_Reporter {
 	 * An empty resolved IP fails open (returns true): there's no identity
 	 * to flood-check against, and handle() itself still runs the existing
 	 * per-(surface, directive) storage cap regardless.
+	 *
+	 * @param WP_REST_Request|null $request Incoming report request.
+	 * @return bool|WP_Error True to allow the request, or an error when it is refused.
 	 */
 	public function check_not_flooding( ?WP_REST_Request $request = null ): bool|WP_Error {
 		$ip = Ip_Resolver::resolve();
@@ -201,6 +242,9 @@ class Violation_Reporter {
 	 * Handles POST /sam/v1/report (and the legacy /security-manager/v1/report alias)
 	 * Accepts application/csp-report (legacy) and application/reports+json (Reporting API).
 	 * Rejects any other Content-Type - browsers must send one of these two (R10).
+	 *
+	 * @param WP_REST_Request $request Incoming report request.
+	 * @return WP_REST_Response
 	 */
 	public function handle( WP_REST_Request $request ): WP_REST_Response {
 		// Validate Content-Type to reduce spoofing surface. application/json is accepted
@@ -243,6 +287,9 @@ class Violation_Reporter {
 	 * above. A single POST body can legitimately contain a batch mixing CSP
 	 * and COOP/COEP reports -- the browser groups everything queued for
 	 * delivery to the same endpoint into one request.
+	 *
+	 * @param array $body Decoded report request body.
+	 * @return void
 	 */
 	private function store_pillar_reports( array $body ): void {
 		if ( ! isset( $body[0]['type'] ) ) {
@@ -261,7 +308,7 @@ class Violation_Reporter {
 			if ( '' !== $page_url ) {
 				$page_host = wp_parse_url( $page_url, PHP_URL_HOST );
 				if ( ! empty( $page_host ) && ! in_array( strtolower( (string) $page_host ), $this->get_allowed_document_hosts(), true ) ) {
-					continue; // silently discard a spoofed cross-origin report, same as the CSP path
+					continue; // silently discard a spoofed cross-origin report, same as the CSP path.
 				}
 			}
 
@@ -281,9 +328,12 @@ class Violation_Reporter {
 
 	/**
 	 * Normalises both CSP Level 3 and legacy report formats into a flat array.
+	 *
+	 * @param array $body Decoded report request body.
+	 * @return array
 	 */
 	private function normalise_body( array $body ): array {
-		// CSP Level 3: { "csp-report": { … } }
+		// CSP Level 3: { "csp-report": { … } }.
 		if ( isset( $body['csp-report'] ) && is_array( $body['csp-report'] ) ) {
 			return array( $this->map_csp_report( $body['csp-report'] ) );
 		}
@@ -381,7 +431,7 @@ class Violation_Reporter {
 		if ( ! empty( $document_uri ) ) {
 			$doc_host = wp_parse_url( $document_uri, PHP_URL_HOST );
 			if ( ! empty( $doc_host ) && ! in_array( strtolower( (string) $doc_host ), $this->get_allowed_document_hosts(), true ) ) {
-				return; // silently discard; do not reveal rejection to the sender
+				return; // silently discard; do not reveal rejection to the sender.
 			}
 		}
 
@@ -500,6 +550,11 @@ class Violation_Reporter {
 	 * 'conflict_detector' audit component as Conflict_Detector's own
 	 * header-probe checks, so both land in one place for an administrator to
 	 * review.
+	 *
+	 * @param string $surface     Surface slug.
+	 * @param string $directive   Violated CSP directive.
+	 * @param string $disposition Disposition the browser reported ('enforce' or 'report').
+	 * @return void
 	 */
 	private function check_disposition_mismatch( string $surface, string $directive, string $disposition ): void {
 		if ( ! in_array( $disposition, array( 'enforce', 'report' ), true ) ) {
@@ -538,6 +593,9 @@ class Violation_Reporter {
 	 * Returns 'enforce' | 'report' | null (disabled, or profile not found) for
 	 * a surface's currently configured CSP mode. Cached per request -- a single
 	 * report batch can contain many reports for the same surface.
+	 *
+	 * @param string $surface Surface slug.
+	 * @return string|null
 	 */
 	private function expected_disposition_for_surface( string $surface ): ?string {
 		if ( array_key_exists( $surface, $this->profile_mode_cache ) ) {
@@ -583,6 +641,12 @@ class Violation_Reporter {
 	 * rejection via is_suppressed()), so the only reason to gate here at all
 	 * is to avoid a redundant query -- and, for an already-rejected source,
 	 * a fresh audit-log entry -- on every single duplicate report.
+	 *
+	 * @param array  $r           Normalised violation report.
+	 * @param string $surface     Surface slug.
+	 * @param string $blocked_uri Blocked URI from the report.
+	 * @param string $now         Current UTC time in MySQL format.
+	 * @return void
 	 */
 	private function learn_source_from_report( array $r, string $surface, string $blocked_uri, string $now ): void {
 		if ( null === $this->learning_window || ! $this->learning_window->is_open() ) {
@@ -733,6 +797,9 @@ class Violation_Reporter {
 	 * exact same logic store_report() uses, rather than a second copy that
 	 * could silently drift out of sync (as already happened once this
 	 * session with the conflict-probe header name).
+	 *
+	 * @param string $blocked_uri Blocked URI from the report.
+	 * @return string|null
 	 */
 	public static function extract_blocked_host( string $blocked_uri ): ?string {
 		$blocked_uri = trim( $blocked_uri );
@@ -788,7 +855,8 @@ class Violation_Reporter {
 	/**
 	 * Works out which surface a report came from.
 	 *
-	 * @param string $uri Document URI of the report.
+	 * @param string $uri  Document URI of the report.
+	 * @param string $hint Surface to use when the URI has no host, taken from the report endpoint URL.
 	 * @return string Surface slug.
 	 */
 	private function surface_from_document_uri( string $uri, string $hint = 'frontend' ): string {

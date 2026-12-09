@@ -27,6 +27,8 @@
  * evidence_changed_at is the surface's own `csp_policy_profiles.updated_at`,
  * so a dismissal reopens if that surface's policy configuration changes
  * again, not on some unrelated timer.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -40,6 +42,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends enforcing CSP on report-only surfaces that have run without violations for the quiet window.
+ */
 final class Recommendation_Rule_Csp_Enforce_Ready implements Recommendation_Rule {
 
 	private const QUIET_WINDOW_DAYS = 30;
@@ -53,7 +58,11 @@ final class Recommendation_Rule_Csp_Enforce_Ready implements Recommendation_Rule
 		return 'csp_enforce_ready';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns one recommendation per report-only surface that is ready to enforce.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		global $wpdb;
 
@@ -122,7 +131,7 @@ final class Recommendation_Rule_Csp_Enforce_Ready implements Recommendation_Rule
 	 * was last sent within that gap, and hasn't had hashes trimmed or
 	 * reports throttled during the window.
 	 *
-	 * @param array{first_sent?: int, last_sent?: int, last_trimmed?: int, last_throttled?: int} $delivery
+	 * @param array{first_sent?: int, last_sent?: int, last_trimmed?: int, last_throttled?: int} $delivery Surface's delivery record from Csp_Delivery_Log.
 	 */
 	private static function was_delivered_throughout( array $delivery ): bool {
 		$now    = time();

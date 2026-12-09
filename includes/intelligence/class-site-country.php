@@ -12,6 +12,8 @@
  * also the honest default: sanctions follow people and companies as well as
  * places (a US company's site hosted in Ireland is bound by both), so a
  * single country can only ever narrow the choice, never settle it.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores the administrator's chosen country for this site.
+ */
 final class Site_Country {
 
 	public const OPTION = 'wp_sam_site_country';
@@ -39,6 +44,7 @@ final class Site_Country {
 	 * Saves $code, or clears the choice when it is ''. Anything that isn't a
 	 * code from Iso_Countries::all() is refused and nothing changes.
 	 *
+	 * @param string $code ISO 3166-1 alpha-2 country code, or an empty string to clear it.
 	 * @return bool Whether $code was accepted.
 	 */
 	public static function save( string $code ): bool {

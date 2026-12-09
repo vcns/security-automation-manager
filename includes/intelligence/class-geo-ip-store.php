@@ -30,6 +30,8 @@
  * ASN lookups: a live HTTP call is too expensive to repeat per request,
  * and IPinfo's free tier has a real monthly request quota worth not
  * burning through on repeat lookups of the same IP.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -42,11 +44,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Resolves IP addresses to country, region and city via IPinfo with the administrator's own token, with a database cache.
+ */
 final class Geo_Ip_Store {
 
 	private const CACHE_TTL_DAYS = 30;
 
-	/** @var callable(string):(array|\WP_Error) Real wp_remote_get() by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function.
+	 *
+	 * @var callable(string):(array|\WP_Error) Real wp_remote_get() by default; injectable so tests never make a real HTTP call.
+	 */
 	private $http_get;
 
 	/**
@@ -74,7 +83,12 @@ final class Geo_Ip_Store {
 		return '' !== $this->token();
 	}
 
-	/** @return array{country: ?string, region: ?string, city: ?string} */
+	/**
+	 * Returns the location of an IP address, from cache or a live lookup.
+	 *
+	 * @param string $ip IP address.
+	 * @return array{country: ?string, region: ?string, city: ?string}
+	 */
 	public function resolve( string $ip ): array {
 		$empty = array(
 			'country' => null,
@@ -100,6 +114,9 @@ final class Geo_Ip_Store {
 	/**
 	 * Seals and stores the administrator's own IPinfo token. An empty
 	 * string clears the configuration (Geo-IP becomes inert again).
+	 *
+	 * @param string $plaintext_token IPinfo token, or an empty string to clear it.
+	 * @return void
 	 */
 	public function save_token( string $plaintext_token ): void {
 		if ( '' === trim( $plaintext_token ) ) {
@@ -128,7 +145,12 @@ final class Geo_Ip_Store {
 		return Credential_Vault::open( $sealed ) ?? '';
 	}
 
-	/** @return array{country: ?string, region: ?string, city: ?string}|null */
+	/**
+	 * Returns the cached location for an IP address, or null when none is fresh.
+	 *
+	 * @param string $ip IP address.
+	 * @return array{country: ?string, region: ?string, city: ?string}|null
+	 */
 	private function cached( string $ip ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_geoip_cache';
@@ -156,7 +178,13 @@ final class Geo_Ip_Store {
 		);
 	}
 
-	/** @param array{country: ?string, region: ?string, city: ?string} $result */
+	/**
+	 * Caches the location found for an IP address.
+	 *
+	 * @param string                                                  $ip     IP address.
+	 * @param array{country: ?string, region: ?string, city: ?string} $result Location to cache.
+	 * @return void
+	 */
 	private function remember( string $ip, array $result ): void {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_geoip_cache';
@@ -189,7 +217,12 @@ final class Geo_Ip_Store {
 		$wpdb->insert( $table, $data );
 	}
 
-	/** @return array{country: ?string, region: ?string, city: ?string} */
+	/**
+	 * Looks up the location of an IP address with the IPinfo API.
+	 *
+	 * @param string $ip IP address.
+	 * @return array{country: ?string, region: ?string, city: ?string}
+	 */
 	private function live_lookup( string $ip ): array {
 		$empty = array(
 			'country' => null,

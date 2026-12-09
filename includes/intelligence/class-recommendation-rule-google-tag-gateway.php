@@ -30,6 +30,8 @@
  * carries the gateway's state, so a dismissal lasts until that state changes
  * (for example from off to switched on but blocked by the server) -- Site
  * Kit records no timestamp SAM could compare instead.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -43,6 +45,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends using Site Kit's Google tag gateway so the CSP need not allow www.googletagmanager.com.
+ */
 final class Recommendation_Rule_Google_Tag_Gateway implements Recommendation_Rule {
 
 	public const KEY_PREFIX = 'google_tag_gateway_';
@@ -71,17 +76,36 @@ final class Recommendation_Rule_Google_Tag_Gateway implements Recommendation_Rul
 	 */
 	private const EVIDENCE_CHANGED_AT = '2000-01-01 00:00:00';
 
+	/**
+	 * Loader for the frontend's approved CSP sources.
+	 *
+	 * @var Policy_Data_Loader
+	 */
 	private Policy_Data_Loader $data_loader;
 
+	/**
+	 * Constructor.
+	 *
+	 * @param Policy_Data_Loader|null $data_loader Policy data loader, a database-backed one is created when omitted.
+	 */
 	public function __construct( ?Policy_Data_Loader $data_loader = null ) {
 		$this->data_loader = $data_loader ?? new Wpdb_Policy_Data_Loader();
 	}
 
+	/**
+	 * Returns the rule id.
+	 *
+	 * @return string Rule id.
+	 */
 	public function id(): string {
 		return 'google_tag_gateway';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns a recommendation when Site Kit loads Google tags without its tag gateway in use.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		if ( ! defined( 'GOOGLESITEKIT_VERSION' ) ) {
 			return array();
@@ -229,6 +253,12 @@ final class Recommendation_Rule_Google_Tag_Gateway implements Recommendation_Rul
 		return self::STATE_UNCONFIRMED;
 	}
 
+	/**
+	 * Returns the recommended action text for a gateway state.
+	 *
+	 * @param string $state Gateway state, one of the STATE_* constants.
+	 * @return string
+	 */
 	private function recommended_action( string $state ): string {
 		switch ( $state ) {
 			case self::STATE_SCRIPT_BLOCKED:
@@ -257,26 +287,53 @@ final class Recommendation_Rule_Google_Tag_Gateway implements Recommendation_Rul
 		return false;
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * Returns Site Kit's Google tag gateway settings.
+	 *
+	 * @return array<string, mixed>
+	 */
 	private static function gateway_settings(): array {
 		return self::option_array( 'googlesitekit_google_tag_gateway' );
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * Returns an option's value, or an empty array when it is not an array.
+	 *
+	 * @param string $name Option name.
+	 * @return array<string, mixed>
+	 */
 	private static function option_array( string $name ): array {
 		$value = get_option( $name, array() );
 		return is_array( $value ) ? $value : array();
 	}
 
+	/**
+	 * Whether a Site Kit module setting holds a non-empty value.
+	 *
+	 * @param array  $settings Module settings.
+	 * @param string $field    Setting name.
+	 * @return bool
+	 */
 	private static function filled( array $settings, string $field ): bool {
 		return '' !== trim( (string) ( $settings[ $field ] ?? '' ) );
 	}
 
-	/** Site Kit's own default for useSnippet is true. */
+	/**
+	 * Whether a Site Kit module outputs its tag snippet. Site Kit's own default for useSnippet is true.
+	 *
+	 * @param array $settings Module settings.
+	 * @return bool
+	 */
 	private static function snippet_on( array $settings ): bool {
 		return (bool) ( $settings['useSnippet'] ?? true );
 	}
 
+	/**
+	 * Describes a Site Kit gateway flag as 'yes', 'no' or 'not checked'.
+	 *
+	 * @param mixed $value Flag value from Site Kit's gateway settings.
+	 * @return string
+	 */
 	private static function flag_text( mixed $value ): string {
 		if ( true === $value ) {
 			return 'yes';

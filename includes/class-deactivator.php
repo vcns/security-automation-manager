@@ -2,6 +2,8 @@
 /**
  * Fired during plugin deactivation.
  * Removes scheduled cron events; leaves data intact (use uninstall.php to purge).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -12,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Clears the plugin's scheduled events when it is deactivated.
+ */
 class Deactivator {
 
 	/**
