@@ -17,6 +17,8 @@
  * the existing Exception_Store flow, which naturally drops it out of
  * due_for_notice() (see Recommendation_Dismissal_Store's docblock for why
  * rules like this don't need dismissal storage of their own).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends reviewing active exceptions that expire within the notice window.
+ */
 final class Recommendation_Rule_Exception_Expiring implements Recommendation_Rule {
 
 	private const RISK_RANK = array(
@@ -44,7 +49,11 @@ final class Recommendation_Rule_Exception_Expiring implements Recommendation_Rul
 		return 'exception_expiring_soon';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Builds one aggregate recommendation covering every exception due to expire soon.
+	 *
+	 * @return array<int, array<string, mixed>> One recommendation, or none when nothing expires soon.
+	 */
 	public function evaluate(): array {
 		$window_days = max( 1, (int) get_option( 'wp_sam_exception_notice_window_days', Exception_Scheduler::DEFAULT_NOTICE_WINDOW_DAYS ) );
 		$exceptions  = ( new Exception_Store() )->due_for_notice( $window_days );

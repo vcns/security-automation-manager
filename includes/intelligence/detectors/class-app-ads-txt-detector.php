@@ -3,6 +3,8 @@
  * Recognises when a source examines app-ads.txt (Phase 4C extension,
  * user-requested) -- the mobile-app counterpart to Ads_Txt_Detector. See
  * that class's own docblock for the shared reasoning.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records requests for app-ads.txt, for correlation only.
+ */
 final class App_Ads_Txt_Detector extends Pattern_Detector {
 
 	/**

@@ -1,6 +1,8 @@
 <?php
 /**
  * Plugin-specific operational readiness checks.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs the plugin's operational readiness checks.
+ */
 class Readiness_Checker {
 
 	/**

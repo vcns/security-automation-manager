@@ -18,6 +18,8 @@
  * surface an administrator has separately promoted to 'enforce' -- three
  * independent opt-ins, not one. See Detector_Policy_Store's own docblock for
  * how an admin override is resolved against these two methods.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class for request detectors that Detector_Registry registers and Detector_Engine runs.
+ */
 abstract class Detector {
 
 	/** Stable, lowercase identifier. Used as the registry key and the Finding's detector_id. */
@@ -61,6 +66,8 @@ abstract class Detector {
 	}
 
 	/**
+	 * Checks one request for whatever this detector looks for.
+	 *
 	 * @param array<string, mixed> $context Request context built by Request_Observer.
 	 * @return array<string, mixed>|null Finding data, or null if this detector found nothing on this request.
 	 */

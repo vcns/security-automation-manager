@@ -2,6 +2,8 @@
 /**
  * Mythic Beasts driver (DNS API v2, OAuth2 client-credentials with the
  * API key ID/secret pair).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,11 +16,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Mythic Beasts DNS.
+ */
 class Provider_Mythicbeasts extends Dns_Provider {
 
 	private const API  = 'https://api.mythic-beasts.com/dns/v2';
 	private const AUTH = 'https://auth.mythic-beasts.com/login';
 
+	/**
+	 * OAuth2 access token, fetched on first use and reused for later requests.
+	 *
+	 * @var string|null
+	 */
 	private ?string $token = null;
 
 	/**

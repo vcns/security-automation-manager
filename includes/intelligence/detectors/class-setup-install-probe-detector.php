@@ -4,10 +4,12 @@
  * business being hit repeatedly on a live site (.roadmap/phase3_early_
  * plan.md §11.10).
  *
- * wp-admin/setup-config.php and wp-admin/install.php are WordPress core's
+ * The wp-admin/setup-config.php and wp-admin/install.php pages are WordPress core's
  * own, entirely legitimate installer pages -- hit once during every fresh
  * install -- so those two rules stay low severity/confidence rather than
  * anything higher; this detector has no way to know install state.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -18,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests for setup, installer and diagnostic pages.
+ */
 final class Setup_Install_Probe_Detector extends Pattern_Detector {
 
 	/**

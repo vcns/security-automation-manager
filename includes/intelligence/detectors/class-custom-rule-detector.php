@@ -26,6 +26,8 @@
  * length and requires it to compile at save time -- see that class's
  * own docblock for the full reasoning, including why this plugin does
  * not attempt to sandbox or time-box an individual preg_match() call.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -36,21 +38,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs one administrator-authored regex rule from Custom_Rule_Store as a detector.
+ */
 class Custom_Rule_Detector extends Pattern_Detector {
 
 	public const VALID_SEVERITIES = array( 'low', 'medium', 'high', 'critical' );
 
 	/**
-	 * request_uri matches Sql_Injection_Detector/Html_Injection_Detector's
+	 * Request fields a rule can match against.
+	 *
+	 * The default, request_uri, matches Sql_Injection_Detector/Html_Injection_Detector's
 	 * own subject() convention exactly (path, plus '?query' when present) --
 	 * the most broadly useful default for a fail2ban-style path/URI filter.
 	 */
 	public const VALID_SUBJECT_FIELDS = array( 'request_uri', 'path', 'query_string', 'user_agent' );
 
-	/** @var array<string,mixed> */
+	/**
+	 * The stored rule this detector runs.
+	 *
+	 * @var array<string,mixed>
+	 */
 	private array $rule;
 
-	/** @param array<string,mixed> $rule A row from Custom_Rule_Store. */
+	/**
+	 * Sets up the detector for one stored rule.
+	 *
+	 * @param array<string,mixed> $rule A row from Custom_Rule_Store.
+	 */
 	public function __construct( array $rule ) {
 		$this->rule = $rule;
 	}

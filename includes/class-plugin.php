@@ -5,6 +5,8 @@
  *
  * The WordPress.org build runs as a complete local plugin. Commercial service
  * integrations, if any, live outside this submitted package.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -90,40 +92,171 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Boots the plugin and holds the shared module instances.
+ */
 final class Plugin {
 
+	/**
+	 * The single plugin instance, created by instance().
+	 *
+	 * @var Plugin|null
+	 */
 	private static ?Plugin $instance = null;
 
 	// Shared module instances (read by Admin_UI and other consumers).
 	// Nullable compatibility hooks for legacy or future optional integrations.
+
+	/**
+	 * Entitlement store, populated only by a commercial-services extension.
+	 *
+	 * @var object|null
+	 */
 	public ?object $entitlements = null;
-	public ?object $checkout     = null;
+	/**
+	 * Checkout service, populated only by a commercial-services extension.
+	 *
+	 * @var object|null
+	 */
+	public ?object $checkout = null;
+	/**
+	 * Feature gate that decides which features this site can use.
+	 *
+	 * @var Feature_Gate
+	 */
 	public Feature_Gate $gate;
+	/**
+	 * Audit log shared by all modules.
+	 *
+	 * @var Audit_Log
+	 */
 	public Audit_Log $audit;
+	/**
+	 * Per-request CSP nonce manager.
+	 *
+	 * @var Nonce_Manager
+	 */
 	public Nonce_Manager $nonce_manager;
+	/**
+	 * HTTP-01 ACME challenge responder.
+	 *
+	 * @var Certificates\Challenge_Http
+	 */
 	public Certificates\Challenge_Http $cert_http;
+	/**
+	 * TLS certificate manager.
+	 *
+	 * @var Certificates\Certificate_Manager
+	 */
 	public Certificates\Certificate_Manager $cert_manager;
+	/**
+	 * Cron wiring for certificate issue and renewal.
+	 *
+	 * @var Certificates\Renewal_Scheduler
+	 */
 	public Certificates\Renewal_Scheduler $cert_schedule;
+	/**
+	 * Content-Security-Policy header builder.
+	 *
+	 * @var Policy_Builder
+	 */
 	public Policy_Builder $policy_builder;
+	/**
+	 * X-Frame-Options header builder.
+	 *
+	 * @var X_Frame_Options_Builder
+	 */
 	public X_Frame_Options_Builder $x_frame_options_builder;
+	/**
+	 * X-Content-Type-Options header builder.
+	 *
+	 * @var X_Content_Type_Options_Builder
+	 */
 	public X_Content_Type_Options_Builder $x_content_type_options_builder;
+	/**
+	 * Builder that removes headers disclosing the server stack or hostname.
+	 *
+	 * @var Information_Masking_Builder
+	 */
 	public Information_Masking_Builder $information_masking_builder;
+	/**
+	 * Cache-Control header builder.
+	 *
+	 * @var Cache_Control_Builder
+	 */
 	public Cache_Control_Builder $cache_control_builder;
+	/**
+	 * Referrer-Policy header builder.
+	 *
+	 * @var Referrer_Policy_Builder
+	 */
 	public Referrer_Policy_Builder $referrer_policy_builder;
+	/**
+	 * Permissions-Policy header builder.
+	 *
+	 * @var Permissions_Policy_Builder
+	 */
 	public Permissions_Policy_Builder $permissions_policy_builder;
+	/**
+	 * Strict-Transport-Security (HSTS) header builder.
+	 *
+	 * @var Strict_Transport_Security_Builder
+	 */
 	public Strict_Transport_Security_Builder $strict_transport_security_builder;
+	/**
+	 * Builder that adds rel="noopener" to links opening a new browsing context.
+	 *
+	 * @var Reverse_Tabnabbing_Builder
+	 */
 	public Reverse_Tabnabbing_Builder $reverse_tabnabbing_builder;
+	/**
+	 * Builder that inventories and governs third-party script and stylesheet origins.
+	 *
+	 * @var Dependency_Governance_Builder
+	 */
 	public Dependency_Governance_Builder $dependency_governance_builder;
+	/**
+	 * Cross-Origin-Resource-Policy header builder.
+	 *
+	 * @var Cross_Origin_Resource_Policy_Builder
+	 */
 	public Cross_Origin_Resource_Policy_Builder $cross_origin_resource_policy_builder;
+	/**
+	 * X-Permitted-Cross-Domain-Policies header builder.
+	 *
+	 * @var X_Permitted_Cross_Domain_Policies_Builder
+	 */
 	public X_Permitted_Cross_Domain_Policies_Builder $x_permitted_cross_domain_policies_builder;
+	/**
+	 * Cross-Origin-Opener-Policy header builder.
+	 *
+	 * @var Cross_Origin_Opener_Policy_Builder
+	 */
 	public Cross_Origin_Opener_Policy_Builder $cross_origin_opener_policy_builder;
+	/**
+	 * Cross-Origin-Embedder-Policy header builder.
+	 *
+	 * @var Cross_Origin_Embedder_Policy_Builder
+	 */
 	public Cross_Origin_Embedder_Policy_Builder $cross_origin_embedder_policy_builder;
+	/**
+	 * Builder that adds Subresource Integrity to first-party scripts and stylesheets.
+	 *
+	 * @var Internal_Script_Integrity_Builder
+	 */
 	public Internal_Script_Integrity_Builder $internal_script_integrity_builder;
+	/**
+	 * CSP learning window, shared with the violation reporter.
+	 *
+	 * @var Learning_Window
+	 */
 	private Learning_Window $learning_window;
 
 	/**
 	 * Hash manager exposed publicly so Scheduler can retrieve captured hashes
 	 * after a request-time capture pass.
+	 *
+	 * @var Hash_Manager
 	 */
 	public Hash_Manager $hash_manager;
 
@@ -448,7 +581,13 @@ final class Plugin {
 
 	// ── Automation mode registry ──────────────────────────────────────────────
 
-	/** @see bootstrap()'s call to add_action( 'init', ... ) for why this isn't called directly from bootstrap(). */
+	/**
+	 * Registers the core automation modes, then fires the extension point for paid modes.
+	 *
+	 * @see bootstrap()'s call to add_action( 'init', ... ) for why this isn't called directly from bootstrap().
+	 *
+	 * @return void
+	 */
 	public function register_automation_modes(): void {
 		\WP_SAM\CSP\Automation_Mode_Registry::register_defaults();
 		do_action( 'wp_sam_register_automation_modes', $this->gate );
