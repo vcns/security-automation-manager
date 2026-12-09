@@ -10,6 +10,8 @@
  * Certificates\Renewal_Scheduler, so this heals a cleared cron table and
  * works on sites that updated in place without a deactivate/reactivate
  * cycle.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs the daily check that expires overdue exceptions and warns about those expiring soon.
+ */
 final class Exception_Scheduler {
 
 	public const CHECK_HOOK = 'wp_sam_exception_check';
@@ -27,6 +32,11 @@ final class Exception_Scheduler {
 	/** Days before expiry an active exception starts appearing in the notice email. */
 	public const DEFAULT_NOTICE_WINDOW_DAYS = 7;
 
+	/**
+	 * Exception store.
+	 *
+	 * @var Exception_Store
+	 */
 	private Exception_Store $store;
 
 	/**

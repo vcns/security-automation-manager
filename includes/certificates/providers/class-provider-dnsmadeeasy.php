@@ -1,6 +1,8 @@
 <?php
 /**
  * DNS Made Easy driver (V2.0 API, HMAC-SHA1 request signing).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through DNS Made Easy.
+ */
 class Provider_Dnsmadeeasy extends Dns_Provider {
 
 	private const API = 'https://api.dnsmadeeasy.com/V2.0';
@@ -90,7 +95,11 @@ class Provider_Dnsmadeeasy extends Dns_Provider {
 	}
 
 	/**
-	 * @return array{id:int,name:string}
+	 * Finds the DNS Made Easy managed domain that contains a record name.
+	 *
+	 * @param string $fqdn Full record name.
+	 * @return array{id:int,name:string} Domain id and name.
+	 * @throws \RuntimeException When no managed domain matches.
 	 */
 	private function zone( string $fqdn ): array {
 		foreach ( $this->zone_candidates( $fqdn ) as $candidate ) {

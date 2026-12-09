@@ -2,6 +2,8 @@
 /**
  * OVH driver (application key/secret + consumer key, time-drift-corrected
  * request signatures). Endpoint selectable for EU/CA/US regions.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through OVH.
+ */
 class Provider_Ovh extends Dns_Provider {
 
 	private const ENDPOINTS = array(
@@ -22,6 +27,11 @@ class Provider_Ovh extends Dns_Provider {
 		'ovh-us' => 'https://api.us.ovhcloud.com/1.0',
 	);
 
+	/**
+	 * Seconds to add to local time to match the OVH API clock, once measured.
+	 *
+	 * @var int|null
+	 */
 	private ?int $time_delta = null;
 
 	/**

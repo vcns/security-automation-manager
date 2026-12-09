@@ -1,6 +1,8 @@
 <?php
 /**
- * deSEC driver (desec.io v1 API, token auth).
+ * Driver for deSEC (desec.io v1 API, token auth).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through deSEC.
+ */
 class Provider_Desec extends Dns_Provider {
 
 	private const API = 'https://desec.io/api/v1';

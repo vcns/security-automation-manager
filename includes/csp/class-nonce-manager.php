@@ -11,6 +11,8 @@
  *   - Nonce is exposed to the Policy_Builder via get_nonce() for header emission.
  *
  * No 'unsafe-inline' is ever added; nonces are the exclusive inline path.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,9 +25,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Generates the per-request CSP nonce and adds it to script and style tags.
+ */
 class Nonce_Manager {
 
+	/**
+	 * Nonce for the current request; empty until generated.
+	 *
+	 * @var string
+	 */
 	private string $nonce = '';
+
+	/**
+	 * Feature gate.
+	 *
+	 * @var Feature_Gate
+	 */
 	private Feature_Gate $gate;
 
 	/**

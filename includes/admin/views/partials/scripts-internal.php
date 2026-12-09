@@ -11,6 +11,8 @@
  * Note: PHP `use` imports are per-file, not inherited through require() --
  * page-scripts.php's own `use` statements do not extend to this file, so it
  * needs its own.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,7 +37,7 @@ foreach ( ! empty( $int_profiles_raw ) ? $int_profiles_raw : array() as $row ) {
 }
 
 // ── Inventory (sorted most-recently-seen first; no filters -- this is a
-//     diagnostic view, not a workflow queue with a backlog to triage) ────────
+// diagnostic view, not a workflow queue with a backlog to triage) ────────
 $int_table = $wpdb->prefix . 'sam_internal_asset_inventory';
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $int_inventory_raw = $wpdb->get_results( "SELECT * FROM {$int_table} ORDER BY last_seen_at DESC LIMIT 200", ARRAY_A );

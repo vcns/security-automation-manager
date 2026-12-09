@@ -14,6 +14,8 @@
  * own §11.9/§11.11 example lists genuinely overlap on .env and lock files;
  * this split is this codebase's interpretation, not something the roadmap
  * text resolves unambiguously on its own.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -24,6 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests for named files that hold secrets, credentials or sensitive configuration.
+ */
 final class Sensitive_File_Probing_Detector extends Pattern_Detector {
 
 	/**

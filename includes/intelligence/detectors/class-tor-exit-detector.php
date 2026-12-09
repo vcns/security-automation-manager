@@ -20,6 +20,8 @@
  * judge that than a fixed default -- still observation-only until they
  * explicitly opt in, matching every other detector's default-safety
  * posture.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -33,8 +35,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests from known Tor exit nodes.
+ */
 final class Tor_Exit_Detector extends Detector {
 
+	/**
+	 * Tor exit list store.
+	 *
+	 * @var Tor_Exit_List_Store
+	 */
 	private Tor_Exit_List_Store $tor_exit_list;
 
 	/**

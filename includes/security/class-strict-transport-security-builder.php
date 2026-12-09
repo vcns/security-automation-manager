@@ -13,6 +13,8 @@
  * misrepresent the site as HTTPS-only before it actually is), and the
  * preload directive is dropped unless the stored max-age/includeSubDomains
  * combination actually meets hstspreload.org's submission requirements.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Sends the Strict-Transport-Security header on enabled surfaces over HTTPS.
+ */
 class Strict_Transport_Security_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'strict-transport-security';
@@ -50,8 +55,14 @@ class Strict_Transport_Security_Builder extends Pillar_Header_Builder {
 	}
 
 	/**
-	 * hstspreload.org requires max-age >= 1 year and includeSubDomains
+	 * Checks whether settings meet the hstspreload.org submission requirements.
+	 *
+	 * The hstspreload.org list requires max-age >= 1 year and includeSubDomains
 	 * present on every response before a domain is eligible for submission.
+	 *
+	 * @param int  $max_age            Max-age in seconds.
+	 * @param bool $include_subdomains Whether includeSubDomains is set.
+	 * @return bool True when eligible for preload.
 	 */
 	public static function preload_eligible( int $max_age, bool $include_subdomains ): bool {
 		return $include_subdomains && $max_age >= self::PRELOAD_MIN_MAX_AGE;
@@ -115,6 +126,9 @@ class Strict_Transport_Security_Builder extends Pillar_Header_Builder {
 	}
 
 	/**
+	 * Reads a profile's HSTS settings, applying defaults and limits; preload is false unless the settings are preload-eligible.
+	 *
+	 * @param array $profile Pillar profile row.
 	 * @return array{max_age:int,include_subdomains:bool,preload:bool}
 	 */
 	public static function extract_settings( array $profile ): array {

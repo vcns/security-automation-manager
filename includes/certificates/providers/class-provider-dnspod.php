@@ -2,6 +2,8 @@
 /**
  * DNSPod driver (dnsapi.cn, login-token auth). Covers Tencent-managed
  * DNSPod zones (common for .cn and Chinese-hosted domains).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through DNSPod.
+ */
 class Provider_Dnspod extends Dns_Provider {
 
 	private const API = 'https://dnsapi.cn';

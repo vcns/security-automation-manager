@@ -12,6 +12,8 @@
  * Keeps a bounded in-memory buffer for request-scoped debugging / test inspection.
  *
  * Severity levels: info | warning | error
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,8 +24,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records lifecycle events in the audit log table, the admin notice queue and the PHP error log.
+ */
 class Audit_Log {
 
+	/**
+	 * Events logged during this request.
+	 *
+	 * @var array
+	 */
 	private array $buffer = array();
 
 	// ── Public API ────────────────────────────────────────────────────────────
@@ -34,7 +44,8 @@ class Audit_Log {
 	 * @param string $component  Originating component (e.g. 'webhook', 'config_resolver').
 	 * @param string $event      Machine-readable event type (e.g. 'signature_failed').
 	 * @param string $detail     Human-readable detail message.
-	 * @param string $severity   'info' | 'warning' | 'error'
+	 * @param string $severity   Severity: 'info' | 'warning' | 'error'.
+	 * @return void
 	 */
 	public function log(
 		string $component,
@@ -75,6 +86,9 @@ class Audit_Log {
 
 	/**
 	 * Opens a scan log record and returns its ID.
+	 *
+	 * @param string $trigger_type What started the scan.
+	 * @return int Scan log record ID.
 	 */
 	public function start_scan( string $trigger_type ): int {
 		global $wpdb;
@@ -92,6 +106,11 @@ class Audit_Log {
 
 	/**
 	 * Closes a scan log record with results.
+	 *
+	 * @param int    $scan_id Scan log record ID.
+	 * @param array  $results Scan results: counts of sources and hashes added and removed, policy_changed, diff and warnings.
+	 * @param string $status  Final scan status.
+	 * @return void
 	 */
 	public function finish_scan( int $scan_id, array $results, string $status = 'completed' ): void {
 		global $wpdb;
@@ -127,6 +146,12 @@ class Audit_Log {
 	 * Appends an event to the sam_audit_log table.
 	 * This table is never UPDATE-d or DELETE-d - it is the permanent audit trail (R10).
 	 * Failures are silently swallowed so a DB hiccup never kills the request.
+	 *
+	 * @param string $component Originating component.
+	 * @param string $event     Machine-readable event type.
+	 * @param string $detail    Human-readable detail message.
+	 * @param string $severity  'info' | 'warning' | 'error'.
+	 * @return void
 	 */
 	private function write_to_db(
 		string $component,
@@ -160,6 +185,8 @@ class Audit_Log {
 	// ── Admin notices ─────────────────────────────────────────────────────────
 
 	/**
+	 * Queues a warning or error for the admin notices panel, replacing any queued notice for the same component and event.
+	 *
 	 * Recurring conditions (e.g. an hourly rate-limit hit) re-log on the
 	 * same component/event on every occurrence. display_admin_notices()
 	 * only drains this queue when an admin actually visits wp-admin, so
@@ -170,6 +197,9 @@ class Audit_Log {
 	 * hourly recurrences appearing at once. Replacing the existing queued
 	 * entry for the same component/event keeps at most one notice per
 	 * event type, always reflecting its latest occurrence.
+	 *
+	 * @param array $entry Log entry with ts, component, event, detail and severity.
+	 * @return void
 	 */
 	private function push_admin_notice( array $entry ): void {
 		if ( 'info' === $entry['severity'] ) {

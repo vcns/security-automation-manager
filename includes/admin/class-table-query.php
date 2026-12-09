@@ -1,6 +1,8 @@
 <?php
 /**
  * Reusable GET-param sorting, filtering, and pagination helpers for admin tables.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -11,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads, sorts, filters and paginates admin tables from GET parameters.
+ */
 final class Table_Query {
 
 	// ── GET-param readers ───────────────────────────────────────────────────────
@@ -18,6 +23,9 @@ final class Table_Query {
 	/**
 	 * Reads a multi-select GET param (e.g. `?col[]=a&col[]=b`) as a sanitized,
 	 * deduplicated list of non-empty strings.
+	 *
+	 * @param string $key GET parameter name.
+	 * @return array Selected values.
 	 */
 	public static function multi_param( string $key ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only table filter, not a state-changing action.
@@ -37,13 +45,23 @@ final class Table_Query {
 		return array_values( array_unique( $out ) );
 	}
 
-	/** Reads a single free-text GET param, sanitized and trimmed. */
+	/**
+	 * Reads a single free-text GET param, sanitized and trimmed.
+	 *
+	 * @param string $key GET parameter name.
+	 * @return string Value, or an empty string when absent.
+	 */
 	public static function text_param( string $key ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only table filter, not a state-changing action.
 		return isset( $_GET[ $key ] ) ? trim( sanitize_text_field( wp_unslash( (string) $_GET[ $key ] ) ) ) : '';
 	}
 
-	/** Reads a single numeric GET param, or null when absent/blank. */
+	/**
+	 * Reads a single numeric GET param, or null when absent/blank.
+	 *
+	 * @param string $key GET parameter name.
+	 * @return int|null Value, or null when absent or blank.
+	 */
 	public static function int_param( string $key ): ?int {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only table filter, not a state-changing action.
 		if ( ! isset( $_GET[ $key ] ) || '' === $_GET[ $key ] ) {
@@ -65,6 +83,12 @@ final class Table_Query {
 	 * entry to use. Unknown keys silently fall back to $default_key. This is the
 	 * entire SQL-injection defense for ORDER BY, since $wpdb->prepare() cannot
 	 * parameterize identifiers.
+	 *
+	 * @param array       $whitelist   Sortable columns keyed by sort key.
+	 * @param string      $default_key Sort key used when $raw_sort is absent or unknown.
+	 * @param string|null $raw_sort    Requested sort key.
+	 * @param string|null $raw_dir     Requested direction, asc or desc.
+	 * @return array Resolved sort with key, expr and dir.
 	 */
 	public static function resolve_sort( array $whitelist, string $default_key, ?string $raw_sort, ?string $raw_dir ): array {
 		$key = ( null !== $raw_sort && isset( $whitelist[ $raw_sort ] ) ) ? $raw_sort : $default_key;
@@ -82,7 +106,12 @@ final class Table_Query {
 		);
 	}
 
-	/** Builds the literal `ORDER BY` clause from a resolved sort. */
+	/**
+	 * Builds the literal `ORDER BY` clause from a resolved sort.
+	 *
+	 * @param array $resolved Sort returned by resolve_sort().
+	 * @return string ORDER BY clause.
+	 */
 	public static function order_by_sql( array $resolved ): string {
 		return 'ORDER BY ' . $resolved['expr'] . ' ' . $resolved['dir'];
 	}
@@ -156,6 +185,11 @@ final class Table_Query {
 	 * given columns (e.g. a "Blocked URI" search field that should match
 	 * against either the grouped blocked_host column or the full blocked_uri
 	 * column, since a filter box only has one place to type into).
+	 *
+	 * @param \wpdb  $wpdb     WordPress database object, used to escape LIKE wildcards.
+	 * @param array  $columns  Column names to search.
+	 * @param string $raw_term Search term.
+	 * @return array|null Fragment with sql and args, or null when the term or column list is empty.
 	 */
 	public static function like_where_any( \wpdb $wpdb, array $columns, string $raw_term ): ?array {
 		$term = trim( $raw_term );
@@ -308,6 +342,11 @@ final class Table_Query {
 	 * fragment for whichever bound(s) are present. A bare date defaults to the
 	 * start/end of that day, matching the previous date-only behaviour; a
 	 * datetime-local value is used at minute precision as given.
+	 *
+	 * @param string $column   Column name.
+	 * @param string $raw_from Start of the range.
+	 * @param string $raw_to   End of the range.
+	 * @return array|null Fragment with sql and args, or null when neither bound is valid.
 	 */
 	public static function date_range_where( string $column, string $raw_from, string $raw_to ): ?array {
 		$fragments = array();
@@ -339,6 +378,10 @@ final class Table_Query {
 	 * Accepts `Y-m-d` (defaults to $default_time) or the native `datetime-local`
 	 * format `Y-m-d\TH:i` (defaults seconds to :00). Returns a MySQL
 	 * `Y-m-d H:i:s` string, or null when $raw doesn't match either shape.
+	 *
+	 * @param string $raw          Submitted date or datetime.
+	 * @param string $default_time Time used when only a date is given, as H:i:s.
+	 * @return string|null MySQL datetime, or null when the input is empty or invalid.
 	 */
 	private static function normalise_datetime( string $raw, string $default_time ): ?string {
 		$raw = trim( $raw );
@@ -367,6 +410,16 @@ final class Table_Query {
 	 * $th_class is an optional semantic column-role class (see
 	 * docs/admin-table-ux-standard.md, e.g. "wp-sam-col-datetime") applied to
 	 * the <th> itself; empty string (the default) renders exactly as before.
+	 *
+	 * @param string $label         Column heading text.
+	 * @param string $sort_key      Whitelist key this column sorts by.
+	 * @param array  $whitelist     Sortable columns keyed by sort key.
+	 * @param array  $resolved_sort Current sort returned by resolve_sort().
+	 * @param array  $state_args    Query args to carry over, such as active filters.
+	 * @param string $base_url      Page URL the link is built on.
+	 * @param string $paged_key     Query arg holding the page number.
+	 * @param string $th_class      Optional class for the <th>.
+	 * @return string Header cell HTML.
 	 */
 	public static function sort_header( string $label, string $sort_key, array $whitelist, array $resolved_sort, array $state_args, string $base_url, string $paged_key = 'paged', string $th_class = '' ): string {
 		$is_active = ( $resolved_sort['key'] === $sort_key );
@@ -398,7 +451,16 @@ final class Table_Query {
 		return '<th' . $class_attr . '><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . $arrow . '</a></th>';
 	}
 
-	/** Renders a shared Prev/Page X of Y/Next block, carrying $state_args forward. */
+	/**
+	 * Renders a shared Prev/Page X of Y/Next block, carrying $state_args forward.
+	 *
+	 * @param int    $page_num    Current page number.
+	 * @param int    $total_pages Total number of pages.
+	 * @param array  $state_args  Query args to carry over, such as active filters and sort.
+	 * @param string $base_url    Page URL the links are built on.
+	 * @param string $paged_key   Query arg holding the page number.
+	 * @return string Pagination HTML, or an empty string when there is only one page.
+	 */
 	public static function pagination( int $page_num, int $total_pages, array $state_args, string $base_url, string $paged_key = 'paged' ): string {
 		if ( $total_pages <= 1 ) {
 			return '';
