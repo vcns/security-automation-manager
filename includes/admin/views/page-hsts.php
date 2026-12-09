@@ -7,6 +7,8 @@
  * independently-configurable fields per surface (max-age, includeSubDomains,
  * preload), closer in shape to Permissions-Policy than to a single value
  * picker.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

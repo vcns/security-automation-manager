@@ -4,6 +4,8 @@
  * resolved presentation-depth indicator (spec §6, §13.1). Included near the
  * top of each of the five lifecycle pages (Settings/Observe/Decide/Control/
  * Verify), right after the page's own <h1>.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

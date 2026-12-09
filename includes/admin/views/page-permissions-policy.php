@@ -2,6 +2,8 @@
 /**
  * Admin view: Permissions-Policy per-surface, per-directive picker.
  * Rendered by Admin_UI::render_permissions_policy().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

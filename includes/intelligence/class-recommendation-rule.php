@@ -12,6 +12,8 @@
  * exclusions; automation limits." A rule class is that deterministic
  * authority; Recommendation_Engine only aggregates, filters dismissals, and
  * sorts what rules produce.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
