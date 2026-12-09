@@ -17,6 +17,8 @@
  *
  * The platform-specific installation steps are documented (with the
  * install_ssl dependency caveat) in docs/certificates.md.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,8 +31,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Installs an issued certificate using the configured deployment mode.
+ */
 class Deployer {
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -45,6 +55,12 @@ class Deployer {
 	/**
 	 * Deploys per the configured mode. Throws on failure so the caller can
 	 * record the error; 'download' mode is always a silent success.
+	 *
+	 * @param array  $config        Certificate settings.
+	 * @param string $domain        Primary certificate domain.
+	 * @param string $key_pem       Private key PEM.
+	 * @param string $fullchain_pem Full chain PEM.
+	 * @return void
 	 */
 	public function deploy( array $config, string $domain, string $key_pem, string $fullchain_pem ): void {
 		switch ( (string) $config['deployment'] ) {
@@ -65,6 +81,13 @@ class Deployer {
 	 * Installs via cPanel's UAPI SSL::install_ssl. Requires host (usually
 	 * hostname:2083), the cPanel account user, and an API token created under
 	 * cPanel > Security > Manage API Tokens.
+	 *
+	 * @param array  $config        Certificate settings.
+	 * @param string $domain        Domain to install the certificate for.
+	 * @param string $key_pem       Private key PEM.
+	 * @param string $fullchain_pem Full chain PEM.
+	 * @return void
+	 * @throws \RuntimeException When settings are missing or the cPanel install fails.
 	 */
 	private function deploy_cpanel( array $config, string $domain, string $key_pem, string $fullchain_pem ): void {
 		$host  = trim( (string) $config['cpanel_host'] );

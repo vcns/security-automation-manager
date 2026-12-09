@@ -1,11 +1,13 @@
 <?php
 /**
- * agents.txt disallow-rule compliance (Phase 4C extension, user-requested)
+ * Agents.txt disallow-rule compliance (Phase 4C extension, user-requested)
  * -- the agents.txt counterpart to Robots_Compliance_Detector. Agents_Txt_
  * Detector (above) only recognises that a source examined agents.txt; this
  * checks whether a source claiming to be a known crawler actually respects
  * what it disallows. See Robots_Compliance_Detector's own docblock for the
  * full reasoning -- identical here, substituting Agents_Rules_Store.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,10 +21,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags a recognised crawler or scanner requesting a path agents.txt disallows.
+ */
 final class Agents_Compliance_Detector extends Detector {
 
 	private const CRAWLER_STATES = array( 'known_crawler', 'known_commercial_scanner', 'known_research_scanner' );
 
+	/**
+	 * Store of this site's agents.txt Disallow rules.
+	 *
+	 * @var Agents_Rules_Store
+	 */
 	private Agents_Rules_Store $rules;
 
 	/**

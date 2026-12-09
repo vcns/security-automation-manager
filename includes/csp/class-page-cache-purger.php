@@ -27,6 +27,8 @@
  * SAM can clear only caches that run inside WordPress. A CDN in front of
  * the site (Cloudflare, for example) keeps its own copies; the admin
  * notice says so, and Delivered_Policy_Check shows what visitors receive.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -39,6 +41,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Clears known page caches when the frontend CSP changes.
+ */
 final class Page_Cache_Purger {
 
 	/** '1' (the default) or '0'. Saved from Control → Automation Settings. */
@@ -78,23 +83,47 @@ final class Page_Cache_Purger {
 	/** Tables, without prefix, that the frontend policy is built from (approved hashes excepted). */
 	private const WATCHED_TABLES = array( 'csp_policy_profiles', 'csp_source_inventory' );
 
-	/** @var callable():(array{mode: string, header: string, policy: string}|null) */
+	/**
+	 * Returns the current frontend policy, or null when there is none.
+	 *
+	 * @var callable():(array{mode: string, header: string, policy: string}|null)
+	 */
 	private $read_policy;
 
-	/** @var list<array{name: string, detect: callable():bool, purge: callable():void}> */
+	/**
+	 * Caches this instance can detect and clear.
+	 *
+	 * @var list<array{name: string, detect: callable():bool, purge: callable():void}>
+	 */
 	private array $caches;
 
+	/**
+	 * Where clears and failures are recorded, if anywhere.
+	 *
+	 * @var Audit_Log|null
+	 */
 	private ?Audit_Log $audit;
 
-	/** @var list<string> */
+	/**
+	 * Prefixed, lower-case names of the tables the frontend policy is built from.
+	 *
+	 * @var list<string>
+	 */
 	private array $watched_tables = array();
 
+	/**
+	 * Whether a watched option or table has changed during this request.
+	 *
+	 * @var bool
+	 */
 	private bool $dirty = false;
 
 	/**
-	 * @param callable|null   $read_policy Returns the current frontend policy; Frontend_Policy_Reader by default.
-	 * @param array|null      $caches      Caches this class knows how to clear; default_caches() by default.
-	 * @param Audit_Log|null  $audit       Where clears and failures are recorded.
+	 * Constructor.
+	 *
+	 * @param callable|null  $read_policy Returns the current frontend policy; Frontend_Policy_Reader by default.
+	 * @param array|null     $caches      Caches this class knows how to clear; default_caches() by default.
+	 * @param Audit_Log|null $audit       Where clears and failures are recorded.
 	 */
 	public function __construct( ?callable $read_policy = null, ?array $caches = null, ?Audit_Log $audit = null ) {
 		$this->read_policy = $read_policy ?? static fn (): ?array => ( new Frontend_Policy_Reader() )->read();
@@ -386,6 +415,11 @@ final class Page_Cache_Purger {
 		);
 	}
 
+	/**
+	 * Returns the digest of the current frontend policy.
+	 *
+	 * @return string Policy digest, or an empty string when there is no policy.
+	 */
 	private function fingerprint(): string {
 		$policy = ( $this->read_policy )();
 		if ( null === $policy ) {
@@ -395,6 +429,11 @@ final class Page_Cache_Purger {
 		return Policy_Fingerprint::digest( $policy['mode'], $policy['header'], $policy['policy'] );
 	}
 
+	/**
+	 * Returns how long until MIN_INTERVAL allows another clear.
+	 *
+	 * @return int Seconds to wait; 0 when a clear is allowed now.
+	 */
 	private function seconds_until_purge_allowed(): int {
 		$last = get_option( self::OPTION_LAST_PURGE, array() );
 		$at   = is_array( $last ) ? (int) ( $last['at'] ?? 0 ) : 0;
@@ -402,6 +441,12 @@ final class Page_Cache_Purger {
 		return max( 0, $at + self::MIN_INTERVAL - time() );
 	}
 
+	/**
+	 * Schedules the deferred check, unless one is already scheduled.
+	 *
+	 * @param int $delay Seconds from now.
+	 * @return void
+	 */
 	private function schedule_check( int $delay ): void {
 		if ( false === wp_next_scheduled( self::CHECK_HOOK ) ) {
 			wp_schedule_single_event( time() + $delay, self::CHECK_HOOK );

@@ -33,6 +33,8 @@
  *    observable from inside a single PHP request on the origin server).
  *    Stored as a plain site-wide option, set by the admin on the
  *    Information/Session & Cache Control page -- never auto-detected.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -43,6 +45,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects a caching plugin or acknowledged CDN that should own the Cache-Control header.
+ */
 final class Cache_Control_Conflict_Detector {
 
 	public const CDN_ACKNOWLEDGED_OPTION = 'wp_sam_cache_control_cdn_acknowledged';
@@ -105,6 +110,8 @@ final class Cache_Control_Conflict_Detector {
 	}
 
 	/**
+	 * Checks whether Cache-Control output is blocked by a known caching plugin or an acknowledged CDN.
+	 *
 	 * @return array{blocked: bool, reason: ?string, detail: ?string}
 	 */
 	public static function detect(): array {

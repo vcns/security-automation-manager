@@ -3,7 +3,7 @@
  * Registry of available Recommendations Engine rules (Phase 4F, .roadmap/
  * phase3_early_plan.md §22).
  *
- * register_defaults() (called lazily, once, from Recommendation_Engine::
+ * The register_defaults() method (called lazily, once, from Recommendation_Engine::
  * get_recommendations() -- this feature is admin-view-only, so there is no
  * reason to hook it into the per-request `init` bootstrap the way Detector_
  * Registry is) registers this build's own free rule catalogue, filled in
@@ -14,6 +14,8 @@
  * (see includes/extensions/, physically absent from the WordPress.org-
  * channel build) can add their own rule via the wp_sam_register_recommendation_rules
  * action without this class, or anything else in core, knowing they exist.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -24,11 +26,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Holds the registered Recommendations Engine rules, keyed by rule ID.
+ */
 final class Recommendation_Registry {
 
-	/** @var array<string, Recommendation_Rule> */
+	/**
+	 * Registered rules, keyed by rule ID.
+	 *
+	 * @var array<string, Recommendation_Rule>
+	 */
 	private static array $rules = array();
 
+	/**
+	 * Whether register_defaults() has already run.
+	 *
+	 * @var bool
+	 */
 	private static bool $defaults_registered = false;
 
 	/**
@@ -82,7 +96,11 @@ final class Recommendation_Registry {
 		do_action( 'wp_sam_register_recommendation_rules' );
 	}
 
-	/** @return array<Recommendation_Rule> every registered rule, for Recommendation_Engine to evaluate. */
+	/**
+	 * Returns every registered rule.
+	 *
+	 * @return array<Recommendation_Rule> every registered rule, for Recommendation_Engine to evaluate.
+	 */
 	public static function all(): array {
 		return array_values( self::$rules );
 	}

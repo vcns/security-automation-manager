@@ -17,6 +17,8 @@
  * paths robots.txt disallows needs live rule parsing and cross-request
  * correlation this increment doesn't build; carried forward, see .roadmap/
  * phase4_plan.md's Phase 4C status.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises a request for robots.txt.
+ */
 final class Robots_Txt_Detector extends Pattern_Detector {
 
 	/**
