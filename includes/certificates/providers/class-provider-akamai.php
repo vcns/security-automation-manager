@@ -1,6 +1,8 @@
 <?php
 /**
  * Akamai Edge DNS driver (Config DNS v2 API, EdgeGrid EG1-HMAC-SHA256 auth).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through Akamai Edge DNS.
+ */
 class Provider_Akamai extends Dns_Provider {
 
 	/**

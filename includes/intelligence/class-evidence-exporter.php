@@ -12,6 +12,8 @@
  * export explicitly disclaims compliance/certification -- §26 is
  * explicit: "The product must not claim that technical evidence alone
  * establishes compliance or certification."
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -24,11 +26,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds a read-only evidence bundle describing the site's current security controls.
+ */
 final class Evidence_Exporter {
 
 	private const AUDIT_LOG_EXCERPT_LIMIT = 50;
 
 	/**
+	 * Builds the evidence bundle.
+	 *
 	 * @param array{from?:string,to?:string} $period Optional reporting-period
 	 *        bounds (GitHub issue #178), reusing Table_Query::date_range_where()'s
 	 *        accepted formats (`Y-m-d` or `Y-m-d\TH:i`). Only the audit-log
@@ -83,7 +90,11 @@ final class Evidence_Exporter {
 		return $payload;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns each CSP profile's surface, mode, strict-dynamic and Trusted Types settings.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function csp_controls(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'csp_policy_profiles';
@@ -92,7 +103,11 @@ final class Evidence_Exporter {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns each security header pillar's enabled state per surface.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function pillar_controls(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_pillar_profiles';
@@ -101,7 +116,11 @@ final class Evidence_Exporter {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns each surface's traffic policy mode and rate limit.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function traffic_controls(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_policies';
@@ -110,7 +129,11 @@ final class Evidence_Exporter {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * Returns IP allow rules, permanent blocks, dependency exceptions, active CSP overrides and formal exceptions.
+	 *
+	 * @return array<string, mixed>
+	 */
 	private function exceptions_detail(): array {
 		global $wpdb;
 		$now = current_time( 'mysql', true );
@@ -168,7 +191,11 @@ final class Evidence_Exporter {
 		);
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns the issued certificates.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function certificates_detail(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_certificates';
@@ -184,7 +211,11 @@ final class Evidence_Exporter {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the current approved baseline's version, approval time and note, or null when there is none.
+	 *
+	 * @return array<string, mixed>|null
+	 */
 	private function baseline_detail(): ?array {
 		$current = ( new Baseline_Store() )->get_current();
 		if ( null === $current ) {
@@ -202,6 +233,8 @@ final class Evidence_Exporter {
 	 * reporting period -- the one section of this export that genuinely has
 	 * a "period" to narrow (see build()'s own docblock).
 	 *
+	 * @param string $from Period start (`Y-m-d` or `Y-m-d\TH:i`), or empty for no lower bound.
+	 * @param string $to   Period end (`Y-m-d` or `Y-m-d\TH:i`), or empty for no upper bound.
 	 * @return array<int, array<string, mixed>>
 	 */
 	private function audit_log_excerpt( string $from = '', string $to = '' ): array {

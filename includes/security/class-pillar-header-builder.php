@@ -3,6 +3,8 @@
  * Shared storage layer for header pillars simple enough to live in
  * sam_pillar_profiles rather than CSP's directive/override/strict-dynamic
  * schema (X-Frame-Options, X-Content-Type-Options, Referrer-Policy).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class for header pillars whose per-surface settings are stored in sam_pillar_profiles.
+ */
 abstract class Pillar_Header_Builder extends Header_Builder {
 
 	/**

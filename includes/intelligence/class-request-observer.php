@@ -85,6 +85,8 @@
  * force, this can only ever affect a later request, never the one that
  * tripped it: Traffic_Guard::enforce() runs on `init`, earlier in the
  * request lifecycle than this class's own send_headers/login_init hooks.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -95,21 +97,74 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs the detectors against each request once and records their findings.
+ */
 final class Request_Observer {
 
+	/**
+	 * Whether this request has already been observed.
+	 *
+	 * @var bool
+	 */
 	private bool $observed = false;
 
-	/** @var array<int, mixed>|null Args for the one deferred Scanner_Identity_Store::record() call this request, or null if none is pending. */
+	/**
+	 * Args for the one deferred Scanner_Identity_Store::record() call this request, or null if none is pending.
+	 *
+	 * @var array<int, mixed>|null
+	 */
 	private ?array $pending_identity_write = null;
 
+	/**
+	 * Detector engine.
+	 *
+	 * @var Detector_Engine
+	 */
 	private Detector_Engine $engine;
+
+	/**
+	 * Event store.
+	 *
+	 * @var Event_Store
+	 */
 	private Event_Store $events;
+
+	/**
+	 * Identity resolver.
+	 *
+	 * @var Identity_Resolver
+	 */
 	private Identity_Resolver $identity_resolver;
+
+	/**
+	 * Scanner identity store.
+	 *
+	 * @var Scanner_Identity_Store
+	 */
 	private Scanner_Identity_Store $identities;
+
+	/**
+	 * Network intelligence resolver.
+	 *
+	 * @var Network_Intelligence_Resolver
+	 */
 	private Network_Intelligence_Resolver $network_intelligence;
+
+	/**
+	 * Traffic block store that records violations from enforcing detectors.
+	 *
+	 * @var Traffic_Block_Store
+	 */
 	private Traffic_Block_Store $blocks;
 
-	/** @var callable():bool Real is_user_logged_in()+manage_options check by default, the same one Traffic_Guard uses; injectable for tests. */
+	/**
+	 * Whether the current user is privileged.
+	 *
+	 * Real is_user_logged_in()+manage_options check by default, the same one Traffic_Guard uses; injectable for tests.
+	 *
+	 * @var callable():bool
+	 */
 	private $is_privileged_user;
 
 	/**
@@ -121,6 +176,7 @@ final class Request_Observer {
 	 * @param Scanner_Identity_Store        $identities           Scanner identity store.
 	 * @param Network_Intelligence_Resolver $network_intelligence Network intelligence resolver.
 	 * @param Traffic_Block_Store|null      $blocks               Traffic block store, a new one is created when omitted.
+	 * @param callable|null                 $is_privileged_user   Privileged-user check; the real manage_options check when omitted.
 	 */
 	public function __construct(
 		Detector_Engine $engine,
@@ -288,6 +344,9 @@ final class Request_Observer {
 	 * error response, have already run by 'shutdown'). A missing or
 	 * non-numeric code (e.g. a CLI/WP-CLI context with no real HTTP
 	 * response) is treated as "not an error" rather than guessed.
+	 *
+	 * @param int|null $status HTTP status code, or null to read http_response_code().
+	 * @return void
 	 */
 	public function flush_identity_write( ?int $status = null ): void {
 		if ( null === $this->pending_identity_write ) {
@@ -311,7 +370,11 @@ final class Request_Observer {
 		$this->identities->record( ...$args );
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * Collects the request details the detectors examine.
+	 *
+	 * @return array<string, mixed>
+	 */
 	private function build_context(): array {
 		return array(
 			'surface'                       => Surface_Classifier::detect(),

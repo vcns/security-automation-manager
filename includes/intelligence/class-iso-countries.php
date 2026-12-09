@@ -9,6 +9,8 @@
  * enough to be worth fetching or caching over HTTP; a new country code is
  * only ever assigned rarely, and this plugin's own release pipeline is the
  * natural place to pick up such a change.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,9 +21,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Provides the ISO 3166-1 alpha-2 country list.
+ */
 final class Iso_Countries {
 
-	/** @return array<string, string> Two-letter code => English short name, sorted by name. */
+	/**
+	 * Returns every country keyed by its two-letter code.
+	 *
+	 * @return array<string, string> Two-letter code => English short name, sorted by name.
+	 */
 	public static function all(): array {
 		$countries = array(
 			'AF' => 'Afghanistan',

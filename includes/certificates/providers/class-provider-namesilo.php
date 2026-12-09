@@ -1,6 +1,8 @@
 <?php
 /**
  * NameSilo driver (XML API v1, API key).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through NameSilo.
+ */
 class Provider_Namesilo extends Dns_Provider {
 
 	private const API = 'https://www.namesilo.com/api';

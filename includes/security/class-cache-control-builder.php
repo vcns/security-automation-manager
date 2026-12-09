@@ -33,6 +33,8 @@
  * calls, and PHP's header() replaces a same-named header by default -- so
  * this plugin's own value already wins without needing to remove WP
  * core's first (confirmed live).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -43,11 +45,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and sends the Cache-Control header pillar from a per-surface preset.
+ */
 class Cache_Control_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'cache-control';
 
 	/**
+	 * Cache-Control value for each preset.
+	 *
 	 * @var array<string,string> preset key => actual Cache-Control value.
 	 */
 	public const PRESET_VALUES = array(

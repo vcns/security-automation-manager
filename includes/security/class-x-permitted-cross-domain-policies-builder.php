@@ -8,6 +8,8 @@
  * "none" is almost always the correct value for a modern site -- this
  * pillar exists mainly to explicitly close a legacy attack surface that
  * would otherwise sit at its (permissive) browser default.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -18,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and sends the X-Permitted-Cross-Domain-Policies header pillar.
+ */
 class X_Permitted_Cross_Domain_Policies_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'x-permitted-cross-domain-policies';
