@@ -2,7 +2,7 @@
 /**
  * Deception and Honey Paths (Phase 3J, .roadmap/phase3_early_plan.md §15).
  *
- * rules() is built dynamically from Honeypath_Store's configured decoy
+ * The rules() list is built dynamically from Honeypath_Store's configured decoy
  * paths, one exact-match rule per path, rather than any hardcoded list --
  * these are administrator-chosen fake resources, not a detectable pattern
  * this codebase could know in advance. With zero configured paths (every
@@ -17,6 +17,8 @@
  * handling proceeds untouched), so this can't uncontrolled-expose content
  * or actively interact with the requester, satisfying the roadmap's "no
  * active exploitation of the requester" requirement by construction.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,8 +31,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests for the administrator's configured decoy (honey) paths.
+ */
 final class Honeypath_Detector extends Pattern_Detector {
 
+	/**
+	 * Honey path store the rules are built from.
+	 *
+	 * @var Honeypath_Store
+	 */
 	private Honeypath_Store $paths;
 
 	/**

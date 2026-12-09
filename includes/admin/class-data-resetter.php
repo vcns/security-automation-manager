@@ -1,6 +1,8 @@
 <?php
 /**
  * Destructive administrative reset for plugin-owned runtime data.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Resets plugin-owned runtime data from the admin screen.
+ */
 class Data_Resetter {
 
 	/**

@@ -19,6 +19,8 @@
  * .roadmap/phase3_early_plan.md §11.1's explicit "reconnaissance signal, not
  * an automatic block signal" guidance -- it never overrides
  * allowed_control_actions() away from the ['observe']-only default).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,11 +31,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores per-detector administrator overrides: enabled state and control action.
+ */
 final class Detector_Policy_Store {
 
 	public const ACTIONS = array( 'observe', 'enforce' );
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the saved override row for a detector.
+	 *
+	 * @param string $detector_id Detector id.
+	 * @return array<string, mixed>|null Override row, or null when none is saved.
+	 */
 	public function get( string $detector_id ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_detector_policies';
@@ -42,7 +52,11 @@ final class Detector_Policy_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every saved override row, ordered by detector id.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_detector_policies';
@@ -51,7 +65,12 @@ final class Detector_Policy_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** Missing row => enabled. Matches every detector's behaviour before this store existed. */
+	/**
+	 * Missing row => enabled. Matches every detector's behaviour before this store existed.
+	 *
+	 * @param string $detector_id Detector id.
+	 * @return bool True unless an override disables the detector.
+	 */
 	public function is_enabled( string $detector_id ): bool {
 		$row = $this->get( $detector_id );
 		return null === $row || ! empty( $row['is_enabled'] );
@@ -61,6 +80,9 @@ final class Detector_Policy_Store {
 	 * Resolves the control action a match from $detector should actually
 	 * trigger: an explicit, still-allowed admin override if one is saved,
 	 * else the detector's own default.
+	 *
+	 * @param Detector $detector Detector whose match is being handled.
+	 * @return string Control action, e.g. 'observe' or 'enforce'.
 	 */
 	public function control_action_for( Detector $detector ): string {
 		$row = $this->get( $detector->id() );
@@ -77,6 +99,12 @@ final class Detector_Policy_Store {
 	 * to 'observe' otherwise, the same "never accept an escalation the
 	 * detector didn't declare itself capable of" rule control_action_for()
 	 * enforces on read.
+	 *
+	 * @param string   $detector_id    Detector id.
+	 * @param bool     $is_enabled     Whether the detector is enabled.
+	 * @param string   $control_action Chosen control action.
+	 * @param string[] $allowed        The detector's allowed control actions.
+	 * @return bool True when the row was saved.
 	 */
 	public function set( string $detector_id, bool $is_enabled, string $control_action, array $allowed ): bool {
 		if ( ! in_array( $control_action, $allowed, true ) ) {

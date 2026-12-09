@@ -8,6 +8,8 @@
  * a distinct file this site serves for mobile-app inventory, with its own
  * cache, refresh cadence, and admin-facing status independent of the
  * desktop/web ads.txt.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -18,11 +20,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches, parses and caches this site's own /app-ads.txt seller records.
+ */
 final class App_Ads_Txt_Store {
 
 	private const MAX_RECORDS = 2000;
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function: Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
@@ -41,7 +50,11 @@ final class App_Ads_Txt_Store {
 		);
 	}
 
-	/** @return array<int, array{domain:string, publisher_id:string, relationship:string, certification_id:?string}> */
+	/**
+	 * Returns the cached seller records.
+	 *
+	 * @return array<int, array{domain:string, publisher_id:string, relationship:string, certification_id:?string}>
+	 */
 	public function records(): array {
 		$stored = get_option( 'wp_sam_app_ads_txt_records', array() );
 		return is_array( $stored ) ? $stored : array();
@@ -126,7 +139,12 @@ final class App_Ads_Txt_Store {
 		);
 	}
 
-	/** @return array<int, array{domain:string, publisher_id:string, relationship:string, certification_id:?string}> */
+	/**
+	 * Parses app-ads.txt seller records, skipping comments and variable assignments.
+	 *
+	 * @param string $body Raw app-ads.txt contents.
+	 * @return array<int, array{domain:string, publisher_id:string, relationship:string, certification_id:?string}>
+	 */
 	private function parse( string $body ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', $body );
 		if ( false === $lines ) {
@@ -160,7 +178,12 @@ final class App_Ads_Txt_Store {
 		return $records;
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Clears the cached records and records that the site has no app-ads.txt.
+	 *
+	 * @param int $code HTTP status code returned (404 or 410).
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( int $code ): array {
 		delete_option( 'wp_sam_app_ads_txt_records' );
 		update_option( 'wp_sam_app_ads_txt_refreshed_at', current_time( 'mysql', true ) );
@@ -173,7 +196,12 @@ final class App_Ads_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, keeping the cached records.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_app_ads_txt_last_fetch_status', 'failed' );
 

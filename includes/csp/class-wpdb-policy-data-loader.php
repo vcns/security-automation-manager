@@ -5,6 +5,8 @@
  * verbatim from Policy_Builder's own former protected load_profile()/
  * load_approved_hashes()/load_approved_sources() methods (GitHub issue
  * #170); the query logic itself is unchanged, only where it lives.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Loads CSP policy profiles, hashes and sources from the database.
+ */
 final class Wpdb_Policy_Data_Loader implements Policy_Data_Loader {
 
 	/**
@@ -51,6 +56,9 @@ final class Wpdb_Policy_Data_Loader implements Policy_Data_Loader {
 	 * loaded into PHP memory in the first place -- not the primary safety
 	 * mechanism (that's Policy_Builder's byte budget) -- so it's set well
 	 * above MAX_HASH_TOKEN_BUDGET_BYTES could ever actually use.
+	 *
+	 * @param string $surface Surface slug.
+	 * @return array Active hash rows, most-recently-seen first.
 	 */
 	public function load_approved_hashes( string $surface ): array {
 		global $wpdb;

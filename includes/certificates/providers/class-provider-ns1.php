@@ -1,6 +1,8 @@
 <?php
 /**
  * NS1 (IBM NS1 Connect) driver (api.nsone.net v1, API key).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * NS1 DNS provider for ACME DNS-01 challenges.
+ */
 class Provider_Ns1 extends Dns_Provider {
 
 	private const API = 'https://api.nsone.net/v1';

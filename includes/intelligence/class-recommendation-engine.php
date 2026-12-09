@@ -27,6 +27,8 @@
  * why only some rules need this), and optionally docs (array of
  * {label, url}: official documentation outside this plugin, shown as
  * links next to the recommendation).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -37,6 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Collects every recommendation rule's output, drops dismissed items and sorts the rest by risk.
+ */
 final class Recommendation_Engine {
 
 	private const RISK_RANK = array(
@@ -46,7 +51,11 @@ final class Recommendation_Engine {
 		'low'      => 0,
 	);
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns the current, undismissed recommendations, highest risk first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function get_recommendations(): array {
 		Recommendation_Registry::register_defaults();
 

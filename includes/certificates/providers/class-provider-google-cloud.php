@@ -4,6 +4,8 @@
  *
  * Recommend a dedicated service account holding only the "DNS Administrator"
  * role. Paste the full JSON key file; it is encrypted at rest.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,11 +19,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Google Cloud DNS provider for ACME DNS-01 challenges.
+ */
 class Provider_Google_Cloud extends Dns_Provider {
 
 	private const API   = 'https://dns.googleapis.com/dns/v1';
 	private const SCOPE = 'https://www.googleapis.com/auth/ndev.clouddns.readwrite';
 
+	/**
+	 * OAuth access token, fetched on first use.
+	 *
+	 * @var string|null
+	 */
 	private ?string $token = null;
 
 	/**

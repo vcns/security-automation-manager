@@ -12,6 +12,8 @@
  * script-shaped file inside wp-content/uploads/, which should never contain
  * server-executable content regardless of its name -- the anomaly signal is
  * "a script file is present in an upload directory", not the filename.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects probing for script-execution files and web shells.
+ */
 final class Script_Webshell_Probe_Detector extends Pattern_Detector {
 
 	/**

@@ -2,7 +2,7 @@
 /**
  * Registry of available CSP automation approval modes.
  *
- * register_defaults() (called once from Plugin::bootstrap()) registers the
+ * The register_defaults() method (called once from Plugin::bootstrap()) registers the
  * three modes free and available in every build. Nothing in this class, or
  * anywhere else in includes/, has any knowledge of what -- if anything --
  * registers additional modes: extensions (see includes/extensions/,
@@ -21,6 +21,8 @@
  * registered; the rest of the codebase (Automation_Config, Decision_Engine,
  * the admin UI) never references a specific mode's identifier, label, or
  * risk tier directly -- it queries this registry generically instead.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,23 +33,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Registry of CSP automation approval modes, their labels, risk tiers and availability.
+ */
 class Automation_Mode_Registry {
 
 	/**
+	 * Registered modes, keyed by mode key.
+	 *
 	 * @var array<string, array{label: string, allowed_risks: array<string>, availability: ?callable}>
 	 */
 	private static array $modes = array();
 
-	/** @var array<string,string> legacy alias => real mode key */
+	/**
+	 * Legacy mode keys mapped to the current mode keys.
+	 *
+	 * @var array<string,string> legacy alias => real mode key
+	 */
 	private static array $legacy_aliases = array();
 
+	/**
+	 * Whether register_defaults() has already run.
+	 *
+	 * @var bool
+	 */
 	private static bool $defaults_registered = false;
 
 	/**
-	 * @param string $key Stable, lowercase mode identifier.
-	 * @param string $label Human-readable label.
-	 * @param array<string> $allowed_risks Risk tiers ('low'/'medium'/'high') this mode auto-approves.
+	 * Registers an automation mode.
+	 *
+	 * @param string        $key                Stable, lowercase mode identifier.
+	 * @param string        $label              Human-readable label.
+	 * @param array<string> $allowed_risks      Risk tiers ('low'/'medium'/'high') this mode auto-approves.
 	 * @param callable|null $availability_check Returns bool; null means always available (the free modes).
+	 * @return void
 	 */
 	public static function register( string $key, string $label, array $allowed_risks, ?callable $availability_check = null ): void {
 		self::$modes[ $key ] = array(
@@ -113,7 +132,14 @@ class Automation_Mode_Registry {
 		return isset( self::$modes[ $key ] );
 	}
 
-	/** False for both an unregistered mode and a registered-but-currently-ungated-off mode (e.g. a lapsed entitlement). */
+	/**
+	 * Checks whether a mode is registered and currently available.
+	 *
+	 * False for both an unregistered mode and a registered-but-currently-ungated-off mode (e.g. a lapsed entitlement).
+	 *
+	 * @param string $key Mode key.
+	 * @return bool True when the mode can be used now.
+	 */
 	public static function is_available( string $key ): bool {
 		if ( ! isset( self::$modes[ $key ] ) ) {
 			return false;
@@ -122,17 +148,30 @@ class Automation_Mode_Registry {
 		return null === $check || true === $check();
 	}
 
-	/** @return array<string> */
+	/**
+	 * Returns the risk tiers a mode auto-approves.
+	 *
+	 * @param string $key Mode key.
+	 * @return array<string> Risk tiers; empty for an unregistered mode.
+	 */
 	public static function allowed_risks( string $key ): array {
 		return self::$modes[ $key ]['allowed_risks'] ?? array();
 	}
 
-	/** @return array<string,string> mode key => label, for every registered mode (available or not, for "requires upgrade" presentation). */
+	/**
+	 * Returns the label of every registered mode.
+	 *
+	 * @return array<string,string> mode key => label, for every registered mode (available or not, for "requires upgrade" presentation).
+	 */
 	public static function labels(): array {
 		return array_map( static fn( array $mode ): string => $mode['label'], self::$modes );
 	}
 
-	/** @return array<string> every registered mode key. */
+	/**
+	 * Returns the key of every registered mode.
+	 *
+	 * @return array<string> Every registered mode key.
+	 */
 	public static function keys(): array {
 		return array_keys( self::$modes );
 	}

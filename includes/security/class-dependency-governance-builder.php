@@ -26,6 +26,8 @@
  * class only ever *compares* against that value -- it never computes a
  * hash from a live remote fetch, which would defeat the entire point of
  * SRI if the remote origin were compromised.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -36,6 +38,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Inventories third-party script and stylesheet origins and, in enforce mode, removes blocked ones.
+ */
 class Dependency_Governance_Builder extends Content_Rewriter {
 
 	public const PILLAR_KEY = 'dependency-governance';
@@ -100,6 +105,9 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	 * no path or query, no default-port suffix), or null when the URL is
 	 * relative/root-relative (first-party by definition -- resolves against
 	 * this site) or unparseable.
+	 *
+	 * @param string $url Script or stylesheet URL.
+	 * @return string|null Origin, 'first-party' for a URL without a host, or null.
 	 */
 	public static function normalize_origin( string $url ): ?string {
 		$url = trim( $url );
@@ -133,6 +141,9 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	 * uses. An already-absolute URL is returned unchanged. Used to make the
 	 * stored last_seen_url directly usable by ajax_suggest_dependency_sri(),
 	 * which requires an explicit https:// scheme.
+	 *
+	 * @param string $url Script or stylesheet URL.
+	 * @return string Absolute URL.
 	 */
 	public static function absolutize_url( string $url ): string {
 		$url = trim( $url );
@@ -140,6 +151,8 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	}
 
 	/**
+	 * Returns this site's own origins.
+	 *
 	 * @return string[] Normalised hosts of this site (home_url + site_url).
 	 */
 	private static function first_party_origins(): array {
@@ -171,6 +184,7 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	 * per-request rewrite pass and Dependency_Integrity_Monitor's proactive
 	 * scan so both recognise exactly the same set of elements.
 	 *
+	 * @param \WP_HTML_Tag_Processor $processor Tag processor positioned at the tag to inspect.
 	 * @return array{0:string,1:string}|null
 	 */
 	public static function extract_governed_resource( \WP_HTML_Tag_Processor $processor ): ?array {
@@ -252,8 +266,15 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	 * has explicitly classified it 'prohibited', or when it's
 	 * 'immutable_pinned' with an SRI hash that no longer matches.
 	 *
-	 * @param array<string,array> $inventory Loaded rows, keyed by "type:origin"; mutated in place.
-	 * @param array<string,true>  $seen      Origins already touched this pass (dedup evidence bumps).
+	 * @param \WP_HTML_Tag_Processor $processor     Tag processor positioned at the element.
+	 * @param string                 $resource_type Resource type, script or style.
+	 * @param string                 $url           Element's src or href URL.
+	 * @param string                 $surface       Request surface.
+	 * @param string                 $mode          Surface mode, report or enforce.
+	 * @param array<string,array>    $inventory     Loaded rows, keyed by "type:origin"; mutated in place.
+	 * @param array<string,true>     $seen          Origins already touched this pass (dedup evidence bumps).
+	 * @param int                    $to_remove     Count of elements marked for removal; incremented in place.
+	 * @return void
 	 */
 	private function classify_and_maybe_mark(
 		\WP_HTML_Tag_Processor $processor,
@@ -325,6 +346,9 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	 * rest of this plugin's HTML rewrites; any surviving marker (an element
 	 * that couldn't be resolved, e.g. unclosed at EOF) means the original,
 	 * unmarked HTML is returned instead -- never a partially-rewritten page.
+	 *
+	 * @param string $html HTML with marked elements.
+	 * @return string HTML without the marked elements, or the original HTML.
 	 */
 	private function strip_marked_elements( string $html ): string {
 		$marker = self::MARKER;
@@ -356,6 +380,9 @@ class Dependency_Governance_Builder extends Content_Rewriter {
 	// ── Inventory persistence ────────────────────────────────────────────────
 
 	/**
+	 * Loads the dependency inventory of a surface.
+	 *
+	 * @param string $surface Request surface.
 	 * @return array<string,array> Existing rows for this surface, keyed by "type:origin".
 	 */
 	private function load_inventory( string $surface ): array {

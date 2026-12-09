@@ -23,6 +23,8 @@
  * seen abusive OPTIONS-probing traffic on their own site is better placed
  * to judge that than a fixed default -- still observation-only until they
  * opt in, matching every other detector's default-safety posture.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -35,6 +37,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Classifies OPTIONS requests as CORS preflights or possible reconnaissance.
+ */
 final class Http_Method_Detector extends Detector {
 
 	/**
