@@ -16,3 +16,5 @@ tests/coverage/
 # anything tracked here reaches the live public SVN listing).
 .wordpress-org/*.zip
 .wordpress-org/wporg-resubmission-reply-draft.md
+.claude-flow/
+.swarm/

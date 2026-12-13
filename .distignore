@@ -11,8 +11,10 @@
 
 # Dev tooling IDE folders (gitignored locally, excluded here for rsync safety)
 .claude/
+.claude-flow/
 .codex/
 .cursor/
+.swarm/
 
 # Key files (gitignored via .*key pattern; belt-and-braces)
 .private_key/
