@@ -1,6 +1,8 @@
 <?php
 /**
  * Linode / Akamai Connected Cloud DNS driver (api.linode.com v4).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Linode DNS.
+ */
 class Provider_Linode extends Dns_Provider {
 
 	private const API = 'https://api.linode.com/v4';
@@ -82,7 +87,11 @@ class Provider_Linode extends Dns_Provider {
 	}
 
 	/**
+	 * Finds the Linode domain that contains a record name.
+	 *
+	 * @param string $fqdn Full record name.
 	 * @return array{id:int,name:string}
+	 * @throws \RuntimeException When no matching domain is found.
 	 */
 	private function zone( string $fqdn ): array {
 		$list = $this->request( 'GET', self::API . '/domains?page_size=500', $this->headers() );

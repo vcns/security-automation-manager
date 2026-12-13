@@ -9,6 +9,8 @@
  * place with a shared orientation tab.
  *
  * Rendered by Admin_UI::render_scripts().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

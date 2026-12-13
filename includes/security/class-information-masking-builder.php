@@ -27,6 +27,8 @@
  * entirely and doesn't fit this plugin's header-only architecture (see
  * Referrer_Policy_Builder's own docblock for the same "headers only,
  * never body content" principle applied elsewhere).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -37,6 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Removes headers that disclose the server stack, PHP version or site hostname on enabled surfaces.
+ */
 class Information_Masking_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'information-masking';

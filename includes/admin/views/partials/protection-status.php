@@ -15,6 +15,8 @@
  *
  * @var array<int, array{area:string, state:string, summary:string, technical_name:string, technical_detail:string}> $wp_sam_protection_areas
  * @var array{presentation_depth:string, security_familiarity:string} $wp_sam_home_prefs
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

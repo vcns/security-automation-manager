@@ -7,6 +7,8 @@
  *
  * @var array<int, array{label:string, value:int, definition:string}> $wp_sam_activity_metrics
  * @var string $wp_sam_activity_period
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -16,7 +16,7 @@
  *     These directives must be populated from CSP violation reports collected
  *     in report-only mode on a real browser session.
  *   - font-src is partially discoverable by fetching linked CSS and parsing
- *     @font-face src: declarations. This is implemented below.
+ *     the src: declarations of its @font-face rules. This is implemented below.
  *   - media-src is discoverable from <audio> and <video> src attributes.
  *   - manifest-src is discoverable from <link rel="manifest"> href.
  *
@@ -24,6 +24,8 @@
  * practice the frontend and login URLs, since admin has no anonymous crawl
  * target. The REST API is not crawled: it isn't a CSP surface, and a JSON
  * response has no subresources to discover anyway.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -38,10 +40,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Crawls this site's pages and stylesheets to discover external CSP sources and propose them for review.
+ */
 class Discovery {
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
+
+	/**
+	 * Feature gate, consulted for multi-surface scanning.
+	 *
+	 * @var Feature_Gate
+	 */
 	private Feature_Gate $gate;
+
+	/**
+	 * Policy change manager that records proposed sources.
+	 *
+	 * @var Policy_Change_Manager
+	 */
 	private Policy_Change_Manager $policy_changes;
 
 	/**
@@ -95,6 +117,10 @@ class Discovery {
 	 * it were this site. A 401/403 is logged at info
 	 * only: it is almost always a firewall or login protection refusing an
 	 * anonymous request, not something wrong with this plugin or the site.
+	 *
+	 * @param string $url     URL to crawl.
+	 * @param string $surface CSP surface the URL belongs to.
+	 * @return array Counts of sources added and updated.
 	 */
 	public function crawl_url( string $url, string $surface ): array {
 		$response = ( new Same_Host_Fetcher() )->get(
@@ -166,6 +192,10 @@ class Discovery {
 	 *   worker-src       -- new Worker(), new SharedWorker()
 	 *
 	 * Returns array of [ 'directive' => string, 'uri' => string, 'host' => string, 'scheme' => string ].
+	 *
+	 * @param string $html     HTML document to parse.
+	 * @param string $base_url URL the document was fetched from, used to resolve relative URLs.
+	 * @return array Discovered sources.
 	 */
 	public function parse_html_sources( string $html, string $base_url ): array {
 		if ( empty( trim( $html ) ) ) {
@@ -179,7 +209,7 @@ class Discovery {
 
 		$found = array();
 
-		// Scripts → script-src-elem
+		// Scripts → script-src-elem.
 		foreach ( $doc->getElementsByTagName( 'script' ) as $el ) {
 			$src = trim( $el->getAttribute( 'src' ) );
 			if ( $src && ! $this->is_inline_data( $src ) ) {
@@ -202,13 +232,13 @@ class Discovery {
 				$stylesheet_urls[] = $this->resolve_url( $href, $base_url );
 			}
 
-			// manifest-src
+			// Manifest → manifest-src.
 			if ( 'manifest' === $rel ) {
 				$found[] = $this->classify_url( $href, 'manifest-src', $base_url );
 			}
 		}
 
-		// Images → img-src
+		// Images → img-src.
 		foreach ( $doc->getElementsByTagName( 'img' ) as $el ) {
 			$src = trim( $el->getAttribute( 'src' ) );
 			if ( $src && ! $this->is_inline_data( $src ) ) {
@@ -216,7 +246,7 @@ class Discovery {
 			}
 		}
 
-		// Iframes → frame-src
+		// Iframes → frame-src.
 		foreach ( $doc->getElementsByTagName( 'iframe' ) as $el ) {
 			$src = trim( $el->getAttribute( 'src' ) );
 			if ( $src ) {
@@ -224,7 +254,7 @@ class Discovery {
 			}
 		}
 
-		// Forms → form-action
+		// Forms → form-action.
 		foreach ( $doc->getElementsByTagName( 'form' ) as $el ) {
 			$action = trim( $el->getAttribute( 'action' ) );
 			if ( $action ) {
@@ -232,7 +262,7 @@ class Discovery {
 			}
 		}
 
-		// Audio → media-src
+		// Audio → media-src.
 		foreach ( $doc->getElementsByTagName( 'audio' ) as $el ) {
 			$src = trim( $el->getAttribute( 'src' ) );
 			if ( $src && ! $this->is_inline_data( $src ) ) {
@@ -240,7 +270,7 @@ class Discovery {
 			}
 		}
 
-		// Video → media-src
+		// Video → media-src.
 		foreach ( $doc->getElementsByTagName( 'video' ) as $el ) {
 			$src = trim( $el->getAttribute( 'src' ) );
 			if ( $src && ! $this->is_inline_data( $src ) ) {
@@ -317,7 +347,7 @@ class Discovery {
 		$found = array();
 
 		// Match url() values inside @font-face blocks.
-		// Pattern: @font-face { ... src: url('...') ... }
+		// Pattern: @font-face { ... src: url('...') ... }.
 		if ( preg_match_all( '/@font-face\s*\{[^}]*src\s*:[^;}]+/i', $css, $face_blocks ) ) {
 			foreach ( $face_blocks[0] as $block ) {
 				if ( preg_match_all( '/url\(\s*[\'"]?([^\'"\)]+)[\'"]?\s*\)/i', $block, $url_matches ) ) {
@@ -411,6 +441,10 @@ class Discovery {
 	 * esc_attr() call that was incorrectly HTML-encoding values destined
 	 * for use in HTTP headers (esc_attr encodes & which is invalid in header values).
 	 * sanitize_text_field() is used instead via esc_url_raw() in classify_url().
+	 *
+	 * @param string $raw_url  URL as found in the document, possibly relative.
+	 * @param string $base_url URL of the document it was found in.
+	 * @return string|null Absolute URL, or null when it cannot be resolved.
 	 */
 	private function resolve_url( string $raw_url, string $base_url ): ?string {
 		if ( empty( $raw_url ) ) {
@@ -450,6 +484,9 @@ class Discovery {
 
 	/**
 	 * Returns representative crawl URLs for the given surface.
+	 *
+	 * @param string $surface CSP surface slug.
+	 * @return array URLs to crawl; empty for surfaces with no anonymous crawl target.
 	 */
 	private function get_crawl_urls( string $surface ): array {
 		return match ( $surface ) {

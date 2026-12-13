@@ -20,6 +20,8 @@
  * Chromium supports a native Cross-Origin-Embedder-Policy-Report-Only header
  * plus Reporting API delivery, so a real breakage signal can be gathered
  * before committing to enforcement -- see payload.mode below.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -30,6 +32,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and emits the Cross-Origin-Embedder-Policy header, enforcing or report-only, on enabled surfaces.
+ */
 class Cross_Origin_Embedder_Policy_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'cross-origin-embedder-policy';
@@ -37,10 +42,12 @@ class Cross_Origin_Embedder_Policy_Builder extends Pillar_Header_Builder {
 	public const VALID_VALUES = array( 'unsafe-none', 'require-corp', 'credentialless' );
 
 	/**
-	 * disabled: no header emitted at all.
-	 * report-only: Cross-Origin-Embedder-Policy-Report-Only + Reporting API
+	 * Modes this pillar supports.
+	 *
+	 * - disabled: no header emitted at all.
+	 * - report-only: Cross-Origin-Embedder-Policy-Report-Only + Reporting API
 	 *   endpoint, so violations are observable without breaking anything.
-	 * enforce: the real, enforcing Cross-Origin-Embedder-Policy header.
+	 * - enforce: the real, enforcing Cross-Origin-Embedder-Policy header.
 	 */
 	public const VALID_MODES = array( 'disabled', 'report-only', 'enforce' );
 
@@ -115,6 +122,9 @@ class Cross_Origin_Embedder_Policy_Builder extends Pillar_Header_Builder {
 	 * predates the mode field was, by definition, unconditionally
 	 * enforcing whenever enabled; an upgrade must not silently switch
 	 * it to report-only or stop emitting the header.
+	 *
+	 * @param array $profile Pillar profile row.
+	 * @return string
 	 */
 	public static function extract_mode( array $profile ): string {
 		$payload = json_decode( (string) ( $profile['payload'] ?? '' ), true );

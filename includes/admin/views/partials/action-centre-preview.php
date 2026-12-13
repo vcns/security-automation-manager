@@ -8,6 +8,8 @@
  *
  * @var array<int, array{what_found:string, why_it_matters:string, recommended_action:string, what_will_happen:string, evidence_url:string, risk:string, dismissible:bool, key:?string}> $wp_sam_action_items
  * @var string $wp_sam_action_centre_url
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

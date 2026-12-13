@@ -1,6 +1,8 @@
 <?php
 /**
  * Vultr DNS driver (api.vultr.com v2, API key).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Vultr DNS.
+ */
 class Provider_Vultr extends Dns_Provider {
 
 	private const API = 'https://api.vultr.com/v2';

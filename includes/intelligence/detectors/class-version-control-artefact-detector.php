@@ -7,6 +7,8 @@
  * rule alongside a broader .git/ rule -- both can match the same URL
  * (e.g. /repo/.git/config), and Pattern_Detector::evaluate() reports
  * whichever is more severe, not whichever happens to run first.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects requests for version-control and build metadata.
+ */
 final class Version_Control_Artefact_Detector extends Pattern_Detector {
 
 	/**

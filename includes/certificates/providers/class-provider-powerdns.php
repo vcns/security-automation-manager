@@ -4,6 +4,8 @@
  *
  * Self-hosted: point api_url at the server's API endpoint, e.g.
  * http://127.0.0.1:8081. Covers any infrastructure running PowerDNS.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through the PowerDNS Authoritative Server HTTP API.
+ */
 class Provider_Powerdns extends Dns_Provider {
 
 	/**

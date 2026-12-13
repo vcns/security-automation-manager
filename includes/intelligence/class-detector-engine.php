@@ -16,6 +16,8 @@
  * (Detector_Policy_Store::control_action_for()) so Request_Observer can act
  * on it without needing its own Detector_Registry/Detector_Policy_Store
  * lookups.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -26,8 +28,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs the registered, enabled detectors against a request and collects their Findings.
+ */
 final class Detector_Engine {
 
+	/**
+	 * Detector enablement and control-action policies.
+	 *
+	 * @var Detector_Policy_Store
+	 */
 	private Detector_Policy_Store $policies;
 
 	/**
@@ -40,6 +50,8 @@ final class Detector_Engine {
 	}
 
 	/**
+	 * Evaluates every applicable, available and enabled detector against a request.
+	 *
 	 * @param array<string, mixed> $context Request context built by Request_Observer.
 	 * @return array<int, array<string, mixed>> One Finding per detector that matched.
 	 */

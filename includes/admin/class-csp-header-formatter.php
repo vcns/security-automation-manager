@@ -12,6 +12,8 @@
  * standard monitor to actually read as emphasis at a glance. The CSS rule
  * for that class (assets/css/admin.css) adds colour on top of weight for
  * real contrast; <strong> stays for semantics/screen readers regardless.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,9 +24,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders a CSP header string as HTML with each directive name emphasised.
+ */
 final class Csp_Header_Formatter {
 
 	/**
+	 * Renders a serialised CSP header as escaped HTML with bold directive names.
+	 *
 	 * @param string $header A serialised CSP header value, e.g.
 	 *                       "default-src 'none'; script-src 'self'".
 	 * @return string Pre-escaped HTML -- every fragment is escaped

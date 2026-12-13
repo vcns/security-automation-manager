@@ -17,6 +17,8 @@
  * @var int    $asn_profile The AS number.
  * @var string $ni_base_url The Network Intelligence tab's URL.
  * @var string $base_url    The Traffic Controls page's URL.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

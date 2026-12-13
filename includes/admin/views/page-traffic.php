@@ -13,6 +13,8 @@
  * and Custom Rules.
  *
  * Rendered by Admin_UI::render_traffic().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

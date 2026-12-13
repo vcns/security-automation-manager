@@ -9,6 +9,8 @@
  * URIs are deliberately not matched here: unlike the other schemes below,
  * `data:` never takes a `//` form (`data:text/plain;base64,...`), so a
  * `data://` pattern would never match a real payload.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags parameter values that inject alternate URI schemes, such as file:// or php://.
+ */
 final class Protocol_Injection_Detector extends Pattern_Detector {
 
 	/**

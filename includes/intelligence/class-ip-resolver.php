@@ -11,6 +11,8 @@
  * request simply claim to be any IP it likes, defeating the point of
  * recording it. A trusted-proxy allowlist is a plausible future extension,
  * not something to half-build speculatively here.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Resolves the client IP address from REMOTE_ADDR only.
+ */
 final class Ip_Resolver {
 
 	/**

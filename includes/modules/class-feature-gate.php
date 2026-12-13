@@ -4,6 +4,8 @@
  *
  * Features present in the WordPress.org package are available locally without
  * payment, external licensing, or remote entitlement checks.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Decides whether the current site may use a given feature.
+ */
 class Feature_Gate {
 
 	// Features available in the shipped package without payment.
@@ -40,12 +45,24 @@ class Feature_Gate {
 	 * physically absent from the WordPress.org build), or null otherwise.
 	 * Typed as object, not a specific class, so this file never needs to
 	 * know or reference that extension's implementing class name.
+	 *
+	 * @var object|null
 	 */
 	private ?object $entitlements;
 
-	/** In-memory cache to avoid repeated DB + transient reads per request. */
+	/**
+	 * In-memory cache to avoid repeated DB + transient reads per request.
+	 *
+	 * @var array|null
+	 */
 	private ?array $entitlement_cache = null;
-	private bool $cache_loaded        = false;
+
+	/**
+	 * Whether the entitlement cache has been loaded for this request.
+	 *
+	 * @var bool
+	 */
+	private bool $cache_loaded = false;
 
 	/**
 	 * Constructor.
@@ -67,6 +84,9 @@ class Feature_Gate {
 	 * populated one -- see includes/extensions/, physically absent from
 	 * the WordPress.org build), and only ever true for a site with a
 	 * currently active paid entitlement.
+	 *
+	 * @param string $feature Feature key.
+	 * @return bool
 	 */
 	public function is_allowed( string $feature ): bool {
 		if ( in_array( $feature, self::FREE_FEATURES, true ) ) {

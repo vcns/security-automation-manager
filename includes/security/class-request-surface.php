@@ -8,6 +8,8 @@
  * components like reverse-tabnabbing and dependency governance) can reuse
  * the exact same surface detection without extending a header-emission
  * class it has nothing to do with.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class that classifies the current request's surface and recognises the conflict probe.
+ */
 abstract class Request_Surface {
 
 	/**

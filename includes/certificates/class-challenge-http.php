@@ -1,6 +1,6 @@
 <?php
 /**
- * http-01 challenge responder.
+ * HTTP-01 challenge responder.
  *
  * Serves /.well-known/acme-challenge/{token} straight from a stored token map
  * without touching rewrite rules or writing files into the webroot -- it
@@ -10,6 +10,8 @@
  * http-01 is the fallback when no DNS provider is configured. It cannot
  * validate wildcard names (the CA requires dns-01 for those) and requires
  * the CA to reach this site over port 80.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Answers ACME http-01 challenge requests from a stored token map.
+ */
 class Challenge_Http {
 
 	private const OPTION = 'wp_sam_acme_http_tokens';
@@ -138,6 +143,7 @@ class Challenge_Http {
 	 * (that method's status_header()/exit() calls can't be observed from a
 	 * PHPUnit process without terminating it).
 	 *
+	 * @param string $path Request path.
 	 * @return array{status:int, body:?string}|null null = not a challenge
 	 *         request at all; the caller should let normal routing continue.
 	 */

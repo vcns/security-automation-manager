@@ -10,6 +10,8 @@
  *   - Logs conflicts via Audit_Log and surfaces them as admin notices.
  *
  * Multi-surface conflict detection.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects CSP headers emitted by something other than this plugin and logs them as conflicts.
+ */
 class Conflict_Detector {
 
 	private const CSP_HEADERS = array(
@@ -33,6 +38,11 @@ class Conflict_Detector {
 		'x-content-security-policy',
 	);
 
+	/**
+	 * Audit log that records detected conflicts.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -217,7 +227,7 @@ class Conflict_Detector {
 
 		return ! ( '' !== $own_endpoint && str_contains( $value, $own_endpoint ) )
 			&& ! str_contains( $value, 'sam/v1/report' )
-			&& ! str_contains( $value, 'security-manager/v1/report' ); // still-supported legacy alias
+			&& ! str_contains( $value, 'security-manager/v1/report' ); // Still-supported legacy alias.
 	}
 
 	// ── Helpers ───────────────────────────────────────────────────────────────
@@ -241,6 +251,10 @@ class Conflict_Detector {
 	}
 
 	/**
+	 * Returns the non-empty values of one header from a header map or object.
+	 *
+	 * @param mixed  $headers Header array, or an object with offsetGet() such as a Requests header dictionary.
+	 * @param string $header  Lower-case header name.
 	 * @return array<int,string>
 	 */
 	private function get_response_header_values( mixed $headers, string $header ): array {
@@ -297,6 +311,9 @@ class Conflict_Detector {
 	 * surface-scoped at the HTTP layer the way this plugin's own policy
 	 * configuration is, so this check is deliberately not parameterised by
 	 * surface either.
+	 *
+	 * @param int $window_hours Look-back window in hours.
+	 * @return bool
 	 */
 	public function has_recent_conflicts( int $window_hours = 48 ): bool {
 		global $wpdb;

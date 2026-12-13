@@ -4,7 +4,7 @@
  * has correlated from distributed-source request activity (Phase 3J,
  * .roadmap/phase3_early_plan.md §14 Campaign Detection).
  *
- * record() upserts on a fingerprint of (detector_id, surface) -- one row
+ * Campaign_Store::record() upserts on a fingerprint of (detector_id, surface) -- one row
  * per detector+surface combination currently showing the signal, refreshed
  * on every scan rather than accumulating a new row per scan run.
  *
@@ -16,6 +16,8 @@
  * sam_ip_rules block), and it is never called automatically -- see the
  * roadmap's explicit "Automatic blocking of a correlated campaign requires
  * explicit opt-in."
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -26,11 +28,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores possible coordinated campaigns and administrator dispositions of them.
+ */
 final class Campaign_Store {
 
 	public const STATUSES = array( 'detected', 'acknowledged', 'dismissed', 'blocked' );
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns campaign rows, newest detection first.
+	 *
+	 * @param string $status_filter Status to filter by, or an empty string for all.
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all( string $status_filter = '' ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_campaigns';
@@ -53,7 +63,12 @@ final class Campaign_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns one campaign row, or null when it does not exist.
+	 *
+	 * @param int $id Campaign row ID.
+	 * @return array<string, mixed>|null
+	 */
 	public function get( int $id ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_campaigns';

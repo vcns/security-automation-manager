@@ -10,6 +10,8 @@
  * committee") that it is deliberately scored medium/low-confidence rather
  * than high/critical, per the roadmap's own explicit ask to tell these
  * apart rather than treat every keyword hit the same.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags common SQL-injection patterns in the request path and query string.
+ */
 final class Sql_Injection_Detector extends Pattern_Detector {
 
 	/**

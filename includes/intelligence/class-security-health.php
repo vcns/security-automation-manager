@@ -17,6 +17,8 @@
  * Phase 3G (the central verification service it would report on) is
  * deliberately not built yet, so this honestly says so rather than
  * omitting the row or faking a status.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -33,6 +35,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds the Security Health summary: one status row per security control.
+ */
 final class Security_Health {
 
 	/**
@@ -55,7 +60,11 @@ final class Security_Health {
 
 	private const SCAN_FRESHNESS_WARNING_HOURS = 48;
 
-	/** @return array<string, array{label:string, value:string, status:string, detail:string}> */
+	/**
+	 * Returns every row of the security health summary, keyed by row.
+	 *
+	 * @return array<string, array{label:string, value:string, status:string, detail:string}>
+	 */
 	public function get_report(): array {
 		return array(
 			'enforcement'           => $this->enforcement_row(),
@@ -228,6 +237,11 @@ final class Security_Health {
 		);
 	}
 
+	/**
+	 * Builds the Drift row of the security health summary.
+	 *
+	 * @return array{label:string, value:string, status:string, detail:string}
+	 */
 	private function drift_row(): array {
 		$baseline = ( new Baseline_Store() )->get_current();
 		if ( null === $baseline ) {

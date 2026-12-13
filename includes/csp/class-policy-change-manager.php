@@ -1,6 +1,8 @@
 <?php
 /**
  * CSP source proposal, risk, decision, and suppression workflow.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records proposed CSP sources, classifies their risk and applies approval decisions, including automatic approvals.
+ */
 class Policy_Change_Manager {
 
 	private const HIGH_RISK_DIRECTIVES = array(
@@ -36,10 +41,39 @@ class Policy_Change_Manager {
 		'child-src',
 	);
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
+
+	/**
+	 * Decision engine used to assess source risk.
+	 *
+	 * @var Decision_Engine
+	 */
 	private Decision_Engine $decision_engine;
+
+	/**
+	 * Automation settings.
+	 *
+	 * @var Automation_Config
+	 */
 	private Automation_Config $automation_config;
+
+	/**
+	 * Policy version manager, created on first use when null.
+	 *
+	 * @var Policy_Version_Manager|null
+	 */
 	private ?Policy_Version_Manager $policy_versions;
+
+	/**
+	 * Automatic approvals made so far in this run, checked against the per-scan limit.
+	 *
+	 * @var int
+	 */
 	private int $automatic_changes_this_run = 0;
 
 	/**
@@ -60,7 +94,11 @@ class Policy_Change_Manager {
 	/**
 	 * Adds or refreshes a pending source proposal unless a prior admin decision suppresses it.
 	 *
-	 * @param array{directive:string,uri:string,scheme:string,host:string} $candidate Candidate source data.
+	 * @param string                                                       $surface         Surface slug.
+	 * @param array{directive:string,uri:string,scheme:string,host:string} $candidate       Candidate source data.
+	 * @param string                                                       $owner_component Component that found the source, such as 'discovery'.
+	 * @param string                                                       $owner_type      How it was found, such as 'crawl' or 'runtime-report'.
+	 * @param string                                                       $notes           Free-text note stored with the proposal.
 	 * @return array{status:string,id:int,risk_level:string,risk_reason:string}
 	 */
 	public function propose_source(
@@ -306,6 +344,12 @@ class Policy_Change_Manager {
 	}
 
 	/**
+	 * Classifies a source's risk with the decision engine in manual mode.
+	 *
+	 * @param string $directive CSP directive.
+	 * @param string $scheme    Source scheme.
+	 * @param string $host      Source host.
+	 * @param string $uri       Example URI the source was seen at.
 	 * @return array{level:string,reason:string}
 	 */
 	public function classify_source_risk( string $directive, string $scheme, string $host, string $uri = '' ): array {

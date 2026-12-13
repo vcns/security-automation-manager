@@ -1,6 +1,8 @@
 <?php
 /**
  * Hetzner DNS driver (dns.hetzner.com v1, API token).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Hetzner DNS provider for ACME DNS-01 challenges.
+ */
 class Provider_Hetzner extends Dns_Provider {
 
 	private const API = 'https://dns.hetzner.com/api/v1';
@@ -83,7 +88,11 @@ class Provider_Hetzner extends Dns_Provider {
 	}
 
 	/**
+	 * Finds the Hetzner zone that contains a domain name.
+	 *
+	 * @param string $fqdn Fully qualified domain name.
 	 * @return array{id:string,name:string}
+	 * @throws \RuntimeException When no matching zone is found.
 	 */
 	private function zone( string $fqdn ): array {
 		foreach ( $this->zone_candidates( $fqdn ) as $candidate ) {

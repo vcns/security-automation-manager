@@ -50,6 +50,8 @@
  * since Tor_Exit_List_Store's membership check is a local, indexed lookup,
  * not a network call, and is therefore cheap enough to run unconditionally
  * like any other detector.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -60,23 +62,79 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Decides whether to allow, throttle or block each request, and enforces that decision on surfaces set to enforce.
+ */
 final class Traffic_Guard {
 
+	/**
+	 * Per-surface traffic policies.
+	 *
+	 * @var Traffic_Policy_Store
+	 */
 	private Traffic_Policy_Store $policies;
+
+	/**
+	 * Administrator-entered IP allow and block rules.
+	 *
+	 * @var Ip_Rule_Store
+	 */
 	private Ip_Rule_Store $ip_rules;
+
+	/**
+	 * Automatic blocks and their escalation stages.
+	 *
+	 * @var Traffic_Block_Store
+	 */
 	private Traffic_Block_Store $blocks;
+
+	/**
+	 * Per-address request counters.
+	 *
+	 * @var Rate_Limiter
+	 */
 	private Rate_Limiter $rate_limiter;
+
+	/**
+	 * Administrator-entered ASN and country block rules.
+	 *
+	 * @var Network_Rule_Store
+	 */
 	private Network_Rule_Store $network_rules;
+
+	/**
+	 * Resolves an address's ASN and country, only when a network rule exists.
+	 *
+	 * @var Network_Intelligence_Resolver
+	 */
 	private Network_Intelligence_Resolver $network_intelligence;
+
+	/**
+	 * Counts requests blocked by network rules.
+	 *
+	 * @var Network_Rule_Hit_Store
+	 */
 	private Network_Rule_Hit_Store $rule_hits;
 
-	/** @var callable(string):bool Real is_user_logged_in()+manage_options check by default; injectable for tests. */
+	/**
+	 * Real is_user_logged_in()+manage_options check by default; injectable for tests.
+	 *
+	 * @var callable(string):bool
+	 */
 	private $is_privileged_user;
 
-	/** @var callable(string,?int):void Real 403+wp_die() by default; injectable so tests never actually terminate. */
+	/**
+	 * Real 403+wp_die() by default; injectable so tests never actually terminate.
+	 *
+	 * @var callable(string,?int):void
+	 */
 	private $respond_blocked;
 
-	/** @var callable(int):void Real usleep() by default; injectable so tests never actually sleep. */
+	/**
+	 * Real usleep() by default; injectable so tests never actually sleep.
+	 *
+	 * @var callable(int):void
+	 */
 	private $throttle_delay;
 
 	/**
@@ -161,12 +219,15 @@ final class Traffic_Guard {
 	}
 
 	/**
-	 * wp_login_failed fires after WordPress has already evaluated the
+	 * The wp_login_failed action fires after WordPress has already evaluated the
 	 * submitted credentials for THIS request -- it can never block the
 	 * request that tripped the counter, only ones after it. Uses its own
 	 * Rate_Limiter key ('login_failed', distinct from the general 'login'
 	 * surface counter) so page-load volume and credential-guessing volume
 	 * are never conflated.
+	 *
+	 * @param string $username Username that failed to log in (unused).
+	 * @return void
 	 */
 	public function on_login_failed( string $username ): void {
 		unset( $username );
@@ -187,6 +248,11 @@ final class Traffic_Guard {
 	}
 
 	/**
+	 * Decides what should happen to a request, without terminating it.
+	 *
+	 * @param string $ip                 Client IP address.
+	 * @param string $surface            Request surface.
+	 * @param bool   $is_privileged_user Whether the request comes from a logged-in administrator.
 	 * @return array{action:string, would_block:bool, reason:string, stage:string, retry_after_seconds:?int}
 	 */
 	public function decide( string $ip, string $surface, bool $is_privileged_user ): array {

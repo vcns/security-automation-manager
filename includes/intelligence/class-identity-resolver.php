@@ -4,7 +4,7 @@
  * catalogue (Phase 3D, .roadmap/phase3_early_plan.md §8 Identity
  * Verification, §31 "Identity Resolver" / "Network Intelligence Resolver").
  *
- * resolve() is the cheap, synchronous, per-request path Request_Observer
+ * The resolve() method is the cheap, synchronous, per-request path Request_Observer
  * calls on every hit: a user-agent substring match against each vendor's
  * ua_pattern, plus an in-memory CIDR check if the matched vendor has
  * published ranges on file. No network I/O -- see §33 Performance
@@ -31,6 +31,8 @@
  * source (e.g. a host where a reverse proxy terminates every visitor's
  * connection via loopback, making this recognition wrong for that specific
  * site) and that decision, like any other, wins over this automatic one.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -41,17 +43,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises a request's claimed scanner or crawler identity and verifies it on demand.
+ */
 final class Identity_Resolver {
 
+	/**
+	 * Scanner and crawler vendor catalogue.
+	 *
+	 * @var Scanner_Vendor_Store
+	 */
 	private Scanner_Vendor_Store $vendors;
 
-	/** @var array<int, array<string, mixed>>|null Per-request cache -- resolve() may run once per hit, no reason to re-query the catalogue. */
+	/**
+	 * Per-request cache -- resolve() may run once per hit, no reason to re-query the catalogue.
+	 *
+	 * @var array<int, array<string, mixed>>|null
+	 */
 	private ?array $vendor_cache = null;
 
-	/** @var callable(string):(string|false) Real gethostbyaddr() by default; injectable so tests never make a real DNS call. */
+	/**
+	 * Real gethostbyaddr() by default; injectable so tests never make a real DNS call.
+	 *
+	 * @var callable(string):(string|false)
+	 */
 	private $reverse_lookup;
 
-	/** @var callable(string):string Real gethostbyname() by default; injectable so tests never make a real DNS call. */
+	/**
+	 * Real gethostbyname() by default; injectable so tests never make a real DNS call.
+	 *
+	 * @var callable(string):string
+	 */
 	private $forward_lookup;
 
 	/**
@@ -68,6 +90,10 @@ final class Identity_Resolver {
 	}
 
 	/**
+	 * Recognises a request's identity from its address and user agent, without any network lookups.
+	 *
+	 * @param string $ip         Client IP address.
+	 * @param string $user_agent Request user agent.
 	 * @return array{claimed_identity:string, vendor_key:string, verification_state:string, network_match:?bool}
 	 */
 	public function resolve( string $ip, string $user_agent ): array {
@@ -128,6 +154,8 @@ final class Identity_Resolver {
 	 * from resolve() or the request-observation path -- only from an
 	 * explicit admin action against one already-recorded identity.
 	 *
+	 * @param string $ip         IP address to verify.
+	 * @param string $vendor_key Vendor whose hostname suffixes the reverse name must match.
 	 * @return array{hostname:string, suffix_match:bool, forward_confirmed:bool}
 	 */
 	public function verify_fcrdns( string $ip, string $vendor_key ): array {
@@ -172,6 +200,9 @@ final class Identity_Resolver {
 	 * administrator has declared as this site's own (Own_Address_Store).
 	 * Recorded under the 'loopback' state (auto-authorised) rather than a
 	 * new one, so existing rows and fingerprints keep working.
+	 *
+	 * @param string $ip Client IP address.
+	 * @return bool True when the address is this site's own or local.
 	 */
 	private static function is_loopback( string $ip ): bool {
 		return Own_Address_Store::includes( $ip );
@@ -196,7 +227,11 @@ final class Identity_Resolver {
 		}
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns the vendor catalogue, loading it once per request.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	private function vendor_catalogue(): array {
 		if ( null === $this->vendor_cache ) {
 			$this->vendor_cache = $this->vendors->all();

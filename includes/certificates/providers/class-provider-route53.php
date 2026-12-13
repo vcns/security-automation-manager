@@ -4,6 +4,8 @@
  *
  * Recommend an IAM user/role limited to route53:ChangeResourceRecordSets,
  * route53:ListHostedZonesByName, and route53:GetChange.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through AWS Route 53.
+ */
 class Provider_Route53 extends Dns_Provider {
 
 	private const HOST    = 'route53.amazonaws.com';
@@ -115,6 +120,12 @@ class Provider_Route53 extends Dns_Provider {
 
 	/**
 	 * Minimal AWS Signature Version 4 over the Route 53 REST API.
+	 *
+	 * @param string $method HTTP method.
+	 * @param string $path   Request path, starting with the API version.
+	 * @param string $query  Query string without the leading '?', or ''.
+	 * @param string $body   Request body, or '' for none.
+	 * @return string Response body.
 	 */
 	private function signed_request( string $method, string $path, string $query, string $body = '' ): string {
 		$now        = gmdate( 'Ymd\THis\Z' );

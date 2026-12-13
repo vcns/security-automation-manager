@@ -11,6 +11,8 @@
  * Note ACME v1 is not implemented and never will be: Let's Encrypt switched
  * its v1 endpoints off in June 2021. The "HTTP fallback" lives inside v2 as
  * the http-01 challenge type (see Challenge_Http).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,17 +23,47 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Talks to an ACME v2 certificate authority to register accounts and issue certificates.
+ */
 class Acme_Client {
 
 	public const DIRECTORY_PRODUCTION = 'https://acme-v02.api.letsencrypt.org/directory';
 	public const DIRECTORY_STAGING    = 'https://acme-staging-v02.api.letsencrypt.org/directory';
 
+	/**
+	 * ACME directory URL.
+	 *
+	 * @var string
+	 */
 	private string $directory_url;
-	private string $account_key_pem;
-	private ?array $directory = null;
-	private ?string $nonce    = null;
 
-	/** Account URL ("kid") once registered/looked-up. */
+	/**
+	 * PEM of the ACME account private key.
+	 *
+	 * @var string
+	 */
+	private string $account_key_pem;
+
+	/**
+	 * Decoded ACME directory, fetched on first use.
+	 *
+	 * @var array|null
+	 */
+	private ?array $directory = null;
+
+	/**
+	 * Replay nonce for the next signed request.
+	 *
+	 * @var string|null
+	 */
+	private ?string $nonce = null;
+
+	/**
+	 * Account URL ("kid") once registered/looked-up.
+	 *
+	 * @var string|null
+	 */
 	private ?string $kid = null;
 
 	/**
@@ -52,6 +84,7 @@ class Acme_Client {
 	 *
 	 * @param string $contact_email Optional contact for expiry mails from the CA.
 	 * @return string The account URL (JWS "kid" for subsequent requests).
+	 * @throws \RuntimeException When registration fails or the response has no account URL.
 	 */
 	public function register_account( string $contact_email = '' ): string {
 		$payload = array( 'termsOfServiceAgreed' => true );
@@ -97,7 +130,9 @@ class Acme_Client {
 	/**
 	 * Creates a new order for the given domains.
 	 *
+	 * @param array $domains Domain names to include in the certificate.
 	 * @return array{url:string, body:array} Order URL and decoded body.
+	 * @throws \RuntimeException When the CA does not create the order.
 	 */
 	public function new_order( array $domains ): array {
 		$identifiers = array_map(
@@ -122,6 +157,10 @@ class Acme_Client {
 
 	/**
 	 * POST-as-GET fetch of any ACME resource (order, authorization, challenge).
+	 *
+	 * @param string $url Resource URL.
+	 * @return array Decoded resource.
+	 * @throws \RuntimeException When the CA returns an error status.
 	 */
 	public function fetch( string $url ): array {
 		$response = $this->signed_request( $url, null );
@@ -135,6 +174,10 @@ class Acme_Client {
 
 	/**
 	 * Tells the CA a challenge is ready to be validated.
+	 *
+	 * @param string $challenge_url Challenge URL.
+	 * @return array Decoded challenge.
+	 * @throws \RuntimeException When the CA returns an error status.
 	 */
 	public function respond_challenge( string $challenge_url ): array {
 		$response = $this->signed_request( $challenge_url, new \stdClass() );
@@ -148,6 +191,11 @@ class Acme_Client {
 
 	/**
 	 * Submits the CSR for a ready order.
+	 *
+	 * @param string $finalize_url Order's finalize URL.
+	 * @param string $csr_der      Certificate signing request in DER form.
+	 * @return array Decoded order.
+	 * @throws \RuntimeException When the CA returns an error status.
 	 */
 	public function finalize( string $finalize_url, string $csr_der ): array {
 		$response = $this->signed_request(
@@ -164,6 +212,10 @@ class Acme_Client {
 
 	/**
 	 * Downloads the issued certificate chain (PEM).
+	 *
+	 * @param string $certificate_url Certificate URL from the order.
+	 * @return string PEM certificate chain.
+	 * @throws \RuntimeException When the download does not succeed.
 	 */
 	public function download_certificate( string $certificate_url ): string {
 		$response = $this->signed_request( $certificate_url, null );
@@ -184,6 +236,7 @@ class Acme_Client {
 	 * @param array|object|null $payload null = POST-as-GET (empty payload string).
 	 * @param bool              $use_kid false only for newAccount, which must embed the full JWK.
 	 * @return array wp_remote_post() response array.
+	 * @throws \RuntimeException When the request fails at the transport level.
 	 */
 	public function signed_request( string $url, $payload, bool $use_kid = true ): array {
 		$attempt = 0;

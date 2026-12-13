@@ -20,6 +20,8 @@
  * is only ever invoked by an explicit administrator action (an admin-post
  * handler), never from scan() itself -- matching the roadmap's explicit
  * "Automatic blocking of a correlated campaign requires explicit opt-in."
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -30,13 +32,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects possible coordinated activity: many distinct IPs hitting one detector on one surface.
+ */
 final class Campaign_Detector {
 
 	/** Public so the Campaigns admin view can state the actual criteria rather than duplicating these numbers. */
 	public const DEFAULT_WINDOW_HOURS     = 24;
 	public const DEFAULT_MIN_PARTICIPANTS = 10;
 
+	/**
+	 * Event store to read from.
+	 *
+	 * @var Event_Store
+	 */
 	private Event_Store $events;
+
+	/**
+	 * Campaign store to write to.
+	 *
+	 * @var Campaign_Store
+	 */
 	private Campaign_Store $campaigns;
 
 	/**
@@ -51,6 +67,10 @@ final class Campaign_Detector {
 	}
 
 	/**
+	 * Records a campaign for each detector and surface hit by enough distinct external IPs in the window.
+	 *
+	 * @param int $window_hours     Look-back window in hours.
+	 * @param int $min_participants Minimum distinct external IPs that count as a campaign.
 	 * @return array{status:string, campaigns_detected:int}
 	 */
 	public function scan( int $window_hours = self::DEFAULT_WINDOW_HOURS, int $min_participants = self::DEFAULT_MIN_PARTICIPANTS ): array {
@@ -90,7 +110,8 @@ final class Campaign_Detector {
 	 * (e.g. while testing) would lock themselves out of every surface,
 	 * wp-admin included.
 	 *
-	 * @param array<int, string> $ips
+	 * @param array<int, string> $ips      Participant IP addresses.
+	 * @param string             $actor_ip The acting administrator's own IP address.
 	 * @return array<int, string>
 	 */
 	public static function blockable_ips( array $ips, string $actor_ip ): array {
@@ -110,7 +131,7 @@ final class Campaign_Detector {
 	 * requesting this site's own URLs -- so they are neither counted toward
 	 * a campaign nor offered for blocking.
 	 *
-	 * @param array<int, string> $ips
+	 * @param array<int, string> $ips Participant IP addresses.
 	 * @return array<int, string>
 	 */
 	public static function external_ips( array $ips ): array {
@@ -128,6 +149,14 @@ final class Campaign_Detector {
 	 * sam_ip_rules block (all surfaces), then marks the campaign 'blocked'.
 	 * Re-queries live participants at call time rather than trusting the
 	 * campaign row's own (possibly stale) participant_count.
+	 *
+	 * @param array         $campaign     Campaign row.
+	 * @param int           $admin_id     Administrator user id.
+	 * @param string        $note         Reason note recorded with the disposition.
+	 * @param Ip_Rule_Store $ip_rules     IP rule store the blocks are added to.
+	 * @param int           $window_hours Look-back window in hours for live participants.
+	 * @param string        $actor_ip     The acting administrator's own IP address, never blocked.
+	 * @return int Number of block rules added.
 	 */
 	public function block_participants( array $campaign, int $admin_id, string $note, Ip_Rule_Store $ip_rules, int $window_hours = self::DEFAULT_WINDOW_HOURS, string $actor_ip = '' ): int {
 		$ips = self::blockable_ips(

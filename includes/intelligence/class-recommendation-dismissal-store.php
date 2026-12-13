@@ -28,6 +28,8 @@
  * here. This store only matters for rules with no such underlying row (a
  * quiet, live condition like "CSP frontend has been report-only and quiet
  * for 30 days").
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -38,11 +40,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores administrators' reasoned dismissals of recommendations until their evidence changes.
+ */
 final class Recommendation_Dismissal_Store {
 
 	/**
 	 * True when $key is dismissed AND that dismissal is still current --
 	 * i.e. no evidence newer than the dismissal has appeared since.
+	 *
+	 * @param string $key                 Recommendation key.
+	 * @param string $evidence_changed_at Timestamp of the newest evidence behind the recommendation.
+	 * @return bool
 	 */
 	public function is_dismissed( string $key, string $evidence_changed_at ): bool {
 		$row = $this->get( $key );
@@ -53,7 +62,12 @@ final class Recommendation_Dismissal_Store {
 		return strtotime( (string) $row['dismissed_at'] ) >= strtotime( $evidence_changed_at );
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the stored dismissal for a recommendation.
+	 *
+	 * @param string $key Recommendation key.
+	 * @return array<string, mixed>|null Dismissal row, or null when not dismissed.
+	 */
 	private function get( string $key ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_recommendation_dismissals';
@@ -71,7 +85,14 @@ final class Recommendation_Dismissal_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** Requires a non-empty reason -- see class docblock. */
+	/**
+	 * Dismisses a recommendation. Requires a non-empty reason -- see class docblock.
+	 *
+	 * @param string $key     Recommendation key.
+	 * @param int    $user_id ID of the dismissing administrator.
+	 * @param string $reason  Administrator's reason for dismissing it.
+	 * @return bool True when the dismissal was saved.
+	 */
 	public function dismiss( string $key, int $user_id, string $reason ): bool {
 		if ( '' === trim( $reason ) ) {
 			return false;
@@ -98,7 +119,11 @@ final class Recommendation_Dismissal_Store {
 		return false !== $result;
 	}
 
-	/** @return array<int, array<string, mixed>> every stored dismissal, most recent first. */
+	/**
+	 * Returns every stored dismissal.
+	 *
+	 * @return array<int, array<string, mixed>> Every stored dismissal, most recent first.
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_recommendation_dismissals';

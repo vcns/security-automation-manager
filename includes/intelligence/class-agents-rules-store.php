@@ -11,6 +11,8 @@
  *
  * Only the generic `User-agent: *` block's Disallow directives are parsed,
  * the same deliberately-simple scope Robots_Rules_Store uses.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,11 +23,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches and caches the site's own agents.txt Disallow rules and checks request paths against them.
+ */
 final class Agents_Rules_Store {
 
 	private const MAX_RULES = 200;
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function used to fetch agents.txt.
+	 *
+	 * Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
@@ -62,7 +73,11 @@ final class Agents_Rules_Store {
 		return false;
 	}
 
-	/** @return array<int, string> */
+	/**
+	 * Returns the cached Disallow rules.
+	 *
+	 * @return array<int, string>
+	 */
 	public function rules(): array {
 		$stored = get_option( 'wp_sam_agents_disallow_rules', array() );
 		return is_array( $stored ) ? $stored : array();
@@ -139,7 +154,12 @@ final class Agents_Rules_Store {
 		);
 	}
 
-	/** @return array<int, string> */
+	/**
+	 * Extracts the Disallow rules from the `User-agent: *` block of an agents.txt body.
+	 *
+	 * @param string $body Raw agents.txt contents.
+	 * @return array<int, string>
+	 */
 	private function parse( string $body ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', $body );
 		if ( false === $lines ) {
@@ -180,7 +200,12 @@ final class Agents_Rules_Store {
 		return $rules;
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Clears the cached rules and records that the site has no agents.txt.
+	 *
+	 * @param int $code HTTP status returned (404 or 410).
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( int $code ): array {
 		delete_option( 'wp_sam_agents_disallow_rules' );
 		update_option( 'wp_sam_agents_rules_refreshed_at', current_time( 'mysql', true ) );
@@ -193,7 +218,12 @@ final class Agents_Rules_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, leaving the cached rules in place.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_agents_rules_last_fetch_status', 'failed' );
 

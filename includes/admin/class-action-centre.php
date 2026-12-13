@@ -12,6 +12,8 @@
  * invents a recommendation the underlying engine didn't already produce,
  * and never writes anything beyond the existing dismissal path already
  * wired to Admin_UI::handle_dismiss_recommendation().
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WP_SAM\CSP\Csp_Surfaces;
 use WP_SAM\Intelligence\Recommendation_Engine;
 
+/**
+ * Aggregates recommendations and pending reviews into the single Action Centre list.
+ */
 class Action_Centre {
 
 	/**
@@ -131,7 +136,7 @@ class Action_Centre {
 	 * progressive-disclosure detail for an Action Centre item (spec §12).
 	 * Never invents evidence; an empty array renders an empty string.
 	 *
-	 * @param array<string,mixed> $evidence
+	 * @param array<string,mixed> $evidence Recommendation evidence, keyed by field name.
 	 */
 	private function format_evidence( array $evidence ): string {
 		$lines = array();

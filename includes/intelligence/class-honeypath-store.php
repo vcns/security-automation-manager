@@ -12,6 +12,8 @@
  * the roadmap's explicit requirement, satisfied here simply by never
  * seeding a row -- see Detectors\Honeypath_Detector's own docblock for how
  * an empty list means the detector structurally never matches anything.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,11 +24,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores the administrator-managed list of decoy (honey) paths.
+ */
 final class Honeypath_Store {
 
 	private const MAX_PATHS = 100;
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every honey path row, newest first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_honeypaths';
@@ -35,7 +44,11 @@ final class Honeypath_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<int, string> Just the configured paths, for Detectors\Honeypath_Detector::rules(). */
+	/**
+	 * Returns the configured honey paths.
+	 *
+	 * @return array<int, string> Just the configured paths, for Detectors\Honeypath_Detector::rules().
+	 */
 	public function paths(): array {
 		return array_map(
 			static fn( array $row ): string => (string) $row['path'],

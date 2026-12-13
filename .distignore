@@ -11,8 +11,10 @@
 
 # Dev tooling IDE folders (gitignored locally, excluded here for rsync safety)
 .claude/
+.claude-flow/
 .codex/
 .cursor/
+.swarm/
 
 # Key files (gitignored via .*key pattern; belt-and-braces)
 .private_key/
@@ -48,6 +50,7 @@ phpcs.xml.dist
 
 # Developer documentation (not needed by end users)
 docs/
+.roadmap/
 requirements_spec.md
 research.md
 RESEARCH.md

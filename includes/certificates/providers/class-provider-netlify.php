@@ -1,6 +1,8 @@
 <?php
 /**
  * Netlify DNS driver (api.netlify.com v1, personal access token).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Netlify DNS.
+ */
 class Provider_Netlify extends Dns_Provider {
 
 	private const API = 'https://api.netlify.com/api/v1';
@@ -81,7 +86,11 @@ class Provider_Netlify extends Dns_Provider {
 	}
 
 	/**
-	 * @return array{id:string,name:string}
+	 * Finds the Netlify DNS zone that contains a record name.
+	 *
+	 * @param string $fqdn Full record name.
+	 * @return array{id:string,name:string} Zone id and name.
+	 * @throws \RuntimeException When no zone matches.
 	 */
 	private function zone( string $fqdn ): array {
 		$list = $this->request( 'GET', self::API . '/dns_zones', $this->headers() );

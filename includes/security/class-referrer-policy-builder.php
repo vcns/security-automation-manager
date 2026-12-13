@@ -5,6 +5,8 @@
  * HTTP header only -- no <meta name="referrer"> injection, consistent with
  * this plugin's header-only architecture and to avoid a new page-content
  * modification attack surface.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and emits the Referrer-Policy header on enabled surfaces.
+ */
 class Referrer_Policy_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'referrer-policy';

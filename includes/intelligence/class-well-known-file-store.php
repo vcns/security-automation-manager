@@ -12,6 +12,8 @@
  * site actually serves (whoever serves it), fetched over HTTP. After a
  * save, Well_Known_File_Editor compares the two and records the outcome
  * here as 'check'.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores the well-known file versions an administrator saved for this plugin to serve.
+ */
 final class Well_Known_File_Store {
 
 	public const OPTION = 'wp_sam_well_known_files';
@@ -35,7 +40,12 @@ final class Well_Known_File_Store {
 	/** The site couldn't be fetched, so what visitors get is unknown. */
 	public const CHECK_UNREACHABLE = 'unreachable';
 
-	/** @return array{content:string, saved_at:string, saved_by:int, check:string}|null */
+	/**
+	 * Returns the saved entry for a file.
+	 *
+	 * @param string $key Well-known file catalogue key.
+	 * @return array{content:string, saved_at:string, saved_by:int, check:string}|null Saved entry, or null when none is saved.
+	 */
 	public function get( string $key ): ?array {
 		$entry = $this->all()[ $key ] ?? null;
 		if ( ! is_array( $entry ) || ! is_string( $entry['content'] ?? null ) || '' === $entry['content'] ) {
@@ -50,11 +60,24 @@ final class Well_Known_File_Store {
 		);
 	}
 
-	/** The saved version, or null when this plugin isn't serving the file. */
+	/**
+	 * The saved version, or null when this plugin isn't serving the file.
+	 *
+	 * @param string $key Well-known file catalogue key.
+	 * @return string|null Saved contents, or null.
+	 */
 	public function content( string $key ): ?string {
 		return $this->get( $key )['content'] ?? null;
 	}
 
+	/**
+	 * Saves a version of a file and clears its last check result.
+	 *
+	 * @param string $key     Well-known file catalogue key.
+	 * @param string $content File contents.
+	 * @param int    $user_id Id of the administrator who saved it.
+	 * @return void
+	 */
 	public function save( string $key, string $content, int $user_id ): void {
 		$all         = $this->all();
 		$all[ $key ] = array(
@@ -66,6 +89,13 @@ final class Well_Known_File_Store {
 		update_option( self::OPTION, $all, false );
 	}
 
+	/**
+	 * Records whether the site actually serves a saved file; does nothing if none is saved.
+	 *
+	 * @param string $key   Well-known file catalogue key.
+	 * @param string $check One of the CHECK_* constants.
+	 * @return void
+	 */
 	public function record_check( string $key, string $check ): void {
 		$all = $this->all();
 		if ( ! isset( $all[ $key ] ) || ! is_array( $all[ $key ] ) ) {
@@ -75,6 +105,12 @@ final class Well_Known_File_Store {
 		update_option( self::OPTION, $all, false );
 	}
 
+	/**
+	 * Removes a saved file, so this plugin stops serving it.
+	 *
+	 * @param string $key Well-known file catalogue key.
+	 * @return void
+	 */
 	public function remove( string $key ): void {
 		$all = $this->all();
 		unset( $all[ $key ] );
@@ -85,7 +121,11 @@ final class Well_Known_File_Store {
 		update_option( self::OPTION, $all, false );
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * Returns every saved entry, keyed by file key.
+	 *
+	 * @return array<string, mixed>
+	 */
 	private function all(): array {
 		$stored = get_option( self::OPTION, array() );
 		return is_array( $stored ) ? $stored : array();

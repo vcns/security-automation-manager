@@ -1,6 +1,8 @@
 <?php
 /**
  * Versioned deterministic CSP decision engine.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -11,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Evaluates a CSP source proposal for risk and automation eligibility using fixed rules.
+ */
 class Decision_Engine {
 
 	public const ENGINE_VERSION = '1.0.0';
@@ -41,7 +46,10 @@ class Decision_Engine {
 	);
 
 	/**
-	 * @param array{surface?:string,directive?:string,source_scheme?:string,source_host?:string,source_uri?:string,evidence_count?:int,risk_level?:string,risk_reason?:string} $source
+	 * Evaluates one CSP source and decides whether it may be allowed automatically.
+	 *
+	 * @param array{surface?:string,directive?:string,source_scheme?:string,source_host?:string,source_uri?:string,evidence_count?:int,risk_level?:string,risk_reason?:string} $source            Source to evaluate.
+	 * @param array|null                                                                                                                                                       $automation_config Automation settings; the mode defaults to manual.
 	 * @return array{engine_version:string,risk:string,automation_eligible:bool,required_human_review:bool,hard_exclusions:array<int,string>,summary:string,findings:array<int,array<string,mixed>>}
 	 */
 	public function evaluate_source( array $source, ?array $automation_config = null ): array {
@@ -173,6 +181,10 @@ class Decision_Engine {
 	 * that isn't registered at all in this build (e.g. a paid mode whose
 	 * registering extension is absent) allows no risk tier, same as an
 	 * unrecognised string would.
+	 *
+	 * @param string $mode Automation mode identifier.
+	 * @param string $risk Risk level.
+	 * @return bool Whether the mode may automate that risk level.
 	 */
 	private function mode_allows_risk( string $mode, string $risk ): bool {
 		return in_array( $risk, Automation_Mode_Registry::allowed_risks( $mode ), true );

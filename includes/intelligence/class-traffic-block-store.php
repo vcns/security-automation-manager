@@ -3,7 +3,7 @@
  * Automatic progressive-response state per (ip, surface) -- Phase 3E,
  * .roadmap/phase3_early_plan.md §13.7 Progressive Response:
  *
- *   observe -> warn -> throttle -> temporary_block -> extended_block -> persistent_block
+ *   Stages: observe -> warn -> throttle -> temporary_block -> extended_block -> persistent_block
  *
  * record_violation() advances a source by exactly one stage per call, and
  * never advances past 'extended_block' on its own -- 'persistent_block'
@@ -21,6 +21,8 @@
  * one-hour block on its very next violation, however long ago the first
  * episode was -- a shared office or mobile-network address could be
  * punished for weeks for one burst.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores each source's progressive-response stage per IP and surface in sam_traffic_blocks.
+ */
 final class Traffic_Block_Store {
 
 	public const STAGE_ORDER = array( 'observe', 'warn', 'throttle', 'temporary_block', 'extended_block', 'persistent_block' );
@@ -41,7 +46,13 @@ final class Traffic_Block_Store {
 	/** One stage down per quiet hour: a source back at 'extended_block' is fully cleared after four. */
 	public const STAGE_DECAY_SECONDS = 3600;
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the block row for a source.
+	 *
+	 * @param string $ip      IP address.
+	 * @param string $surface Surface slug.
+	 * @return array<string, mixed>|null The row, or null when the source has none.
+	 */
 	public function get( string $ip, string $surface ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_blocks';
@@ -50,7 +61,11 @@ final class Traffic_Block_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every persistent block and every block whose blocked_until is still in the future, most recently seen first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all_active(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_blocks';
@@ -72,6 +87,10 @@ final class Traffic_Block_Store {
 	 * persistent (always), or temporary/extended with blocked_until still
 	 * in the future. 'warn'/'throttle' are never blocking on their own --
 	 * Traffic_Guard reads the stage directly for those.
+	 *
+	 * @param string $ip      IP address.
+	 * @param string $surface Surface slug.
+	 * @return bool Whether the source is blocked now.
 	 */
 	public function is_blocked( string $ip, string $surface ): bool {
 		$row = $this->get( $ip, $surface );
@@ -92,6 +111,8 @@ final class Traffic_Block_Store {
 	 * Bot_Classifier) sees the same answer.
 	 *
 	 * @param array<string, mixed>|null $row A sam_traffic_blocks row.
+	 * @param int|null                  $now Unix timestamp to evaluate at; the current time when null.
+	 * @return string Stage name.
 	 */
 	public static function effective_stage( ?array $row, ?int $now = null ): string {
 		if ( null === $row ) {
@@ -127,6 +148,9 @@ final class Traffic_Block_Store {
 	 * detectors), so the site's own servers, containers and load balancers
 	 * never climb the ladder or show up in the Blocks list.
 	 *
+	 * @param string $ip      IP address.
+	 * @param string $surface Surface slug.
+	 * @param string $reason  What triggered the violation; stored truncated to 64 characters.
 	 * @return array<string, mixed>
 	 */
 	public function record_violation( string $ip, string $surface, string $reason ): array {
@@ -206,7 +230,13 @@ final class Traffic_Block_Store {
 		return $this->get( $ip, $surface ) ?? $existing;
 	}
 
-	/** Explicit admin action only -- see class docblock. */
+	/**
+	 * Makes a block persistent. Explicit admin action only -- see class docblock.
+	 *
+	 * @param int $id       Block row id.
+	 * @param int $admin_id Administrator user id; not stored.
+	 * @return bool True unless the update failed.
+	 */
 	public function set_persistent( int $id, int $admin_id ): bool {
 		unset( $admin_id ); // Not stored on this table; the caller's admin action is what's audited.
 		global $wpdb;
@@ -227,7 +257,12 @@ final class Traffic_Block_Store {
 		return false !== $result;
 	}
 
-	/** Fully releases a block, resetting the source back to 'observe'. */
+	/**
+	 * Fully releases a block, resetting the source back to 'observe'.
+	 *
+	 * @param int $id Block row id.
+	 * @return bool True unless the update failed.
+	 */
 	public function release( int $id ): bool {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_traffic_blocks';
@@ -247,7 +282,12 @@ final class Traffic_Block_Store {
 		return false !== $result;
 	}
 
-	/** A stored UTC 'Y-m-d H:i:s' value as a Unix timestamp, or 0 if empty or unparseable. */
+	/**
+	 * A stored UTC 'Y-m-d H:i:s' value as a Unix timestamp, or 0 if empty or unparseable.
+	 *
+	 * @param mixed $value Stored datetime value.
+	 * @return int Unix timestamp, or 0.
+	 */
 	private static function to_timestamp( mixed $value ): int {
 		if ( ! is_string( $value ) || '' === $value ) {
 			return 0;

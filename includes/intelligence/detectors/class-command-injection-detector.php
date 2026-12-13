@@ -9,6 +9,8 @@
  * would match a bare `;cat`/`;id` fragment inside a longer query string.
  * Requiring that the matched word is NOT immediately followed by `=` keeps
  * the rule scoped to actual shell syntax, which never takes that form.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects shell command-injection attempts in the request path and query string.
+ */
 final class Command_Injection_Detector extends Pattern_Detector {
 
 	/**

@@ -17,6 +17,8 @@
  *
  * Pure and read-only, same as Uri_Pattern_Analyzer: takes already-recorded
  * timestamp history, returns a bool, touches nothing.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises suspiciously uniform intervals between an identity's recent requests.
+ */
 final class Request_Timing_Analyzer {
 
 	/** A run shorter than this proves nothing -- three intervals could easily be coincidence. */
@@ -46,6 +51,8 @@ final class Request_Timing_Analyzer {
 	private const MAX_COEFFICIENT_OF_VARIATION = 0.15;
 
 	/**
+	 * Checks whether recent request times are spaced uniformly enough to suggest a script.
+	 *
 	 * @param array<int, string> $recent_seen_at Oldest first, as stored in Scanner_Identity_Store's recent_seen_at column (MySQL datetime strings).
 	 */
 	public function is_scripted_timing( array $recent_seen_at ): bool {

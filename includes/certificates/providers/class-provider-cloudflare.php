@@ -4,6 +4,8 @@
  *
  * Recommend a token scoped to Zone:DNS:Edit for only the relevant zones --
  * never a Global API Key.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Cloudflare DNS provider for ACME DNS-01 challenges.
+ */
 class Provider_Cloudflare extends Dns_Provider {
 
 	private const API = 'https://api.cloudflare.com/client/v4';

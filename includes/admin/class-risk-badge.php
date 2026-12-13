@@ -12,6 +12,8 @@
  * always a hover/focus popover on the badge itself, reusing the same
  * .wp-sam-meta-popover accessible-tooltip mechanism already used elsewhere
  * in the admin UI (assets/css/admin.css).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,9 +24,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the shared risk-level badge with an optional accessible tooltip.
+ */
 final class Risk_Badge {
 
 	/**
+	 * Renders a risk badge for the given level.
+	 *
 	 * @param string $level 'low' | 'medium' | 'high' | 'critical' | 'unknown'
 	 *                      (or any value -- unrecognised levels still render
 	 *                      with a neutral style rather than being rejected).

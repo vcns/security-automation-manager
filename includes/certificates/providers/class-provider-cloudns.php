@@ -1,6 +1,8 @@
 <?php
 /**
  * ClouDNS driver (JSON API, auth-id/sub-auth-id + password).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Creates and removes ACME challenge TXT records through the ClouDNS DNS API.
+ */
 class Provider_Cloudns extends Dns_Provider {
 
 	private const API = 'https://api.cloudns.net/dns';

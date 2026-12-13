@@ -1,6 +1,8 @@
 <?php
 /**
  * Tracks the bounded window where report-endpoint learning may update inventory.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -11,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Opens the CSP learning window when material site changes are made.
+ */
 class Learning_Window {
 
 	public const OPTION_LAST_CHANGE   = 'wp_sam_last_material_change_at';
@@ -58,6 +63,11 @@ class Learning_Window {
 	 * are skipped. A draft, or the auto-draft WordPress creates as soon
 	 * as the editor opens, changes nothing visitors load. The save that
 	 * publishes it does, and that one counts.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param object $post    Saved post object.
+	 * @param bool   $update  Whether this is an update of an existing post (unused).
+	 * @return void
 	 */
 	public function mark_post_change( int $post_id, object $post, bool $update ): void {
 		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) {
@@ -86,6 +96,10 @@ class Learning_Window {
 	 * surely as a plugin update can -- omitting them here left the window
 	 * unopened for exactly the updates most likely to invalidate the
 	 * current CSP inventory.
+	 *
+	 * @param object $upgrader   Upgrader instance (unused).
+	 * @param array  $hook_extra Upgrade details; 'type' is plugin, theme or core.
+	 * @return void
 	 */
 	public function mark_upgrader_change( object $upgrader, array $hook_extra ): void {
 		if ( ! in_array( $hook_extra['type'] ?? '', array( 'plugin', 'theme', 'core' ), true ) ) {

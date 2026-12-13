@@ -25,6 +25,8 @@
  * blocks anything; the result is only ever attached to Finding detail
  * when some other detector has already recorded evidence for the same
  * request.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -35,10 +37,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Looks up Tor exit status, ASN and opt-in Geo-IP facts for a source IP.
+ */
 final class Network_Intelligence_Resolver {
 
+	/**
+	 * Tor exit list.
+	 *
+	 * @var Tor_Exit_List_Store
+	 */
 	private Tor_Exit_List_Store $tor_exit_list;
+
+	/**
+	 * ASN lookup.
+	 *
+	 * @var Asn_Lookup_Store
+	 */
 	private Asn_Lookup_Store $asn_lookup;
+
+	/**
+	 * Geolocation store.
+	 *
+	 * @var Geo_Ip_Store
+	 */
 	private Geo_Ip_Store $geo_ip;
 
 	/**
@@ -54,7 +76,12 @@ final class Network_Intelligence_Resolver {
 		$this->geo_ip        = $geo_ip;
 	}
 
-	/** @return array{is_tor_exit: bool, asn: ?int, asn_org: ?string, country: ?string, region: ?string, city: ?string} */
+	/**
+	 * Returns the network facts known for an IP address; all empty when the address is blank.
+	 *
+	 * @param string $ip Source IP address.
+	 * @return array{is_tor_exit: bool, asn: ?int, asn_org: ?string, country: ?string, region: ?string, city: ?string}
+	 */
 	public function resolve( string $ip ): array {
 		if ( '' === $ip ) {
 			return array(

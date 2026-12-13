@@ -147,7 +147,7 @@ jobs:
           unzip -l "${ZIP}" | grep -q 'security-automation-manager/includes/build-channel.php'
           unzip -p "${ZIP}" security-automation-manager/security-automation-manager.php | grep -q 'Update URI:'
 
-          if unzip -l "${ZIP}" | grep -E 'security-automation-manager/(\.git|\.github|\.private_key|\.public_key|\.phpunit\.cache|cloudflare|docs|node_modules|offline|test|tools|vendor)/'; then
+          if unzip -l "${ZIP}" | grep -E 'security-automation-manager/(\.git|\.github|\.private_key|\.public_key|\.phpunit\.cache|\.roadmap|cloudflare|docs|node_modules|offline|test|tools|vendor)/'; then
             echo "Development ZIP contains development-only or generated paths. Check .distignore." >&2
             exit 1
           fi

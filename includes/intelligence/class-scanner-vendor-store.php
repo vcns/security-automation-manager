@@ -21,6 +21,8 @@
  * vendor-published CIDR range once verified) but not deleted, since
  * Identity_Resolver's is_available()-style category logic assumes the
  * built-in crawler entries always exist.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,13 +33,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores the catalogue of known scanner and crawler vendors.
+ */
 final class Scanner_Vendor_Store {
 
 	public const CATEGORIES = array( 'known_commercial_scanner', 'known_research_scanner', 'known_crawler', 'custom' );
 
 	public const VERIFICATION_METHODS = array( 'none', 'cidr', 'fcrdns' );
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every vendor, ordered by name.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_scanner_vendors';
@@ -48,7 +57,12 @@ final class Scanner_Vendor_Store {
 		return array_map( array( $this, 'hydrate' ), $rows );
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns one vendor by key.
+	 *
+	 * @param string $vendor_key Vendor key.
+	 * @return array<string, mixed>|null The vendor row, or null when there is none.
+	 */
 	public function get( string $vendor_key ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_scanner_vendors';
@@ -62,8 +76,16 @@ final class Scanner_Vendor_Store {
 	 * vendor_key. Always writes is_builtin = 0 for a brand-new row --
 	 * built-in rows only ever come from Activator's seed step.
 	 *
-	 * @param array<string> $rdns_suffixes
-	 * @param array<string> $cidr_ranges
+	 * @param string        $vendor_key          Vendor key, sanitised with sanitize_key().
+	 * @param string        $vendor_name         Display name; required.
+	 * @param string        $category            Vendor category; unknown values become 'custom'.
+	 * @param string        $ua_pattern          User agent pattern.
+	 * @param array<string> $rdns_suffixes       Reverse DNS hostname suffixes for FCrDNS verification.
+	 * @param array<string> $cidr_ranges         Published CIDR ranges.
+	 * @param string        $source_url          Where the vendor publishes its network data.
+	 * @param string        $verification_method Verification method; unknown values become 'none'.
+	 * @param string        $notes               Administrator notes.
+	 * @return bool True when the row was written.
 	 */
 	public function upsert(
 		string $vendor_key,
@@ -120,7 +142,12 @@ final class Scanner_Vendor_Store {
 		return false !== $result;
 	}
 
-	/** Refuses to delete a built-in row -- see class docblock. */
+	/**
+	 * Deletes a vendor. Refuses to delete a built-in row -- see class docblock.
+	 *
+	 * @param string $vendor_key Vendor key.
+	 * @return bool True when a row was deleted.
+	 */
 	public function delete( string $vendor_key ): bool {
 		$existing = $this->get( $vendor_key );
 		if ( null === $existing || ! empty( $existing['is_builtin'] ) ) {
@@ -140,7 +167,12 @@ final class Scanner_Vendor_Store {
 		return false !== $result && $result > 0;
 	}
 
-	/** @param array<string, mixed> $row */
+	/**
+	 * Decodes a stored row's JSON columns and casts is_builtin to bool.
+	 *
+	 * @param array<string, mixed> $row Database row.
+	 * @return array The hydrated row.
+	 */
 	private function hydrate( array $row ): array {
 		$rdns  = json_decode( (string) ( $row['rdns_suffixes'] ?? '[]' ), true );
 		$cidrs = json_decode( (string) ( $row['cidr_ranges'] ?? '[]' ), true );

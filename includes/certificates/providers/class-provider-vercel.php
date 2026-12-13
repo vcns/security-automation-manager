@@ -1,6 +1,8 @@
 <?php
 /**
  * Vercel DNS driver (api.vercel.com, bearer token, optional team scope).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through Vercel DNS.
+ */
 class Provider_Vercel extends Dns_Provider {
 
 	private const API = 'https://api.vercel.com';

@@ -1,6 +1,8 @@
 <?php
 /**
  * Domeneshop driver (api.domeneshop.no v0, token + secret HTTP Basic).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through Domeneshop.
+ */
 class Provider_Domeneshop extends Dns_Provider {
 
 	private const API = 'https://api.domeneshop.no/v0';
@@ -86,7 +91,11 @@ class Provider_Domeneshop extends Dns_Provider {
 	}
 
 	/**
+	 * Finds the Domeneshop domain that holds the given record name.
+	 *
+	 * @param string $fqdn Fully qualified record name.
 	 * @return array{id:int,name:string}
+	 * @throws \RuntimeException When no matching domain is found in the account.
 	 */
 	private function zone( string $fqdn ): array {
 		foreach ( $this->zone_candidates( $fqdn ) as $candidate ) {

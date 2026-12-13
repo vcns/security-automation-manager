@@ -15,6 +15,8 @@
  *   is the normal answer, recorded as absent, so the daily check doesn't
  *   raise a warning every day. When the record does exist, mail servers
  *   look for the policy, and failing to fetch it is a real problem.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,15 +27,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Caches this domain's MTA-STS policy and the outcome of the daily fetch.
+ */
 final class Mta_Sts_Txt_Store {
 
 	private const OPTION_FIELDS    = 'wp_sam_mta_sts_txt_fields';
 	private const OPTION_REFRESHED = 'wp_sam_mta_sts_txt_refreshed_at';
 	private const OPTION_STATUS    = 'wp_sam_mta_sts_txt_last_fetch_status';
 
-	/** @var callable(string):(array|\WP_Error) Mta_Sts_Policy::fetch() by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * Policy fetch function.
+	 *
+	 * @var callable(string):(array|\WP_Error) Mta_Sts_Policy::fetch() by default; injectable so tests never make a real HTTP call.
+	 */
 	private $http_get;
 
+	/**
+	 * Constructor.
+	 *
+	 * @param callable|null $http_get Policy fetch function, defaults to Mta_Sts_Policy::fetch().
+	 */
 	public function __construct( ?callable $http_get = null ) {
 		$this->http_get = $http_get ?? array( Mta_Sts_Policy::class, 'fetch' );
 	}
@@ -54,11 +68,21 @@ final class Mta_Sts_Txt_Store {
 		return is_array( $stored ) ? $stored : array();
 	}
 
+	/**
+	 * Returns when the MTA-STS policy was last fetched, or last found to be absent.
+	 *
+	 * @return string|null Time of the last refresh, or null when it has not been refreshed.
+	 */
 	public function last_refreshed_at(): ?string {
 		$value = get_option( self::OPTION_REFRESHED, '' );
 		return '' !== $value ? (string) $value : null;
 	}
 
+	/**
+	 * Returns the outcome of the last MTA-STS policy fetch.
+	 *
+	 * @return string Status code, or an empty string when none has run.
+	 */
 	public function last_fetch_status(): string {
 		return (string) get_option( self::OPTION_STATUS, '' );
 	}
@@ -106,7 +130,12 @@ final class Mta_Sts_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records that this domain publishes no MTA-STS policy, clearing the cached fields.
+	 *
+	 * @param string $message Explanation shown to the administrator.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( string $message ): array {
 		delete_option( self::OPTION_FIELDS );
 		update_option( self::OPTION_REFRESHED, current_time( 'mysql', true ), false );
@@ -119,7 +148,12 @@ final class Mta_Sts_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, keeping the previously cached fields.
+	 *
+	 * @param string $message Explanation shown to the administrator.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( self::OPTION_STATUS, 'failed', false );
 

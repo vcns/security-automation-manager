@@ -11,6 +11,8 @@
  * owns its own storage (load_profile()), its own "should this surface get a
  * header at all" rule (is_profile_active()), and the actual header
  * name/value construction (emit_profile_header()).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,8 +23,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class that registers the hooks and sends one security-header pillar's header per request.
+ */
 abstract class Header_Builder extends Request_Surface {
 
+	/**
+	 * Whether this pillar's header has already been sent on this request.
+	 *
+	 * @var bool
+	 */
 	protected bool $header_emitted = false;
 
 	// ── Bootstrap ─────────────────────────────────────────────────────────────
@@ -91,12 +101,18 @@ abstract class Header_Builder extends Request_Surface {
 	/**
 	 * Loads this pillar's stored profile for the given surface, or null if
 	 * none exists yet (e.g. before activation seeding has run).
+	 *
+	 * @param string $surface Request surface.
+	 * @return array|null Stored profile, or null when none exists.
 	 */
 	abstract protected function load_profile( string $surface ): ?array;
 
 	/**
 	 * Whether the loaded profile should result in a header being emitted at
 	 * all (e.g. CSP's 'disabled' mode, or a simple pillar's 'enabled' flag).
+	 *
+	 * @param array $profile Stored profile for the request's surface.
+	 * @return bool
 	 */
 	abstract protected function is_profile_active( array $profile ): bool;
 
@@ -105,6 +121,10 @@ abstract class Header_Builder extends Request_Surface {
 	 * if a header was sent, false if emission was skipped (e.g. CSP's
 	 * empty-policy case) so the caller leaves header_emitted false and a
 	 * later hook fire (send_headers, then wp_redirect) can retry.
+	 *
+	 * @param array  $profile Stored profile for the request's surface.
+	 * @param string $surface Request surface.
+	 * @return bool True when a header was sent.
 	 */
 	abstract protected function emit_profile_header( array $profile, string $surface ): bool;
 
@@ -114,6 +134,9 @@ abstract class Header_Builder extends Request_Surface {
 	 * Validates an admin-supplied custom header name: must be a legal RFC
 	 * 7230 token, and must not collide with a small set of headers whose
 	 * semantics WordPress/browsers rely on.
+	 *
+	 * @param mixed $header_name Submitted header name.
+	 * @return string The trimmed header name, or '' when it isn't allowed.
 	 */
 	public static function sanitize_custom_policy_header_name( mixed $header_name ): string {
 		$header_name = trim( (string) $header_name );

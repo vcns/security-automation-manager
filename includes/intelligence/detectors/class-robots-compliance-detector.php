@@ -20,6 +20,8 @@
  * Enforce-capable (an admin who has confirmed a specific claimed crawler
  * is genuinely non-compliant may reasonably want to act on it), but still
  * defaults to observation only.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -33,10 +35,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags a recognised crawler or scanner requesting a path robots.txt disallows.
+ */
 final class Robots_Compliance_Detector extends Detector {
 
 	private const CRAWLER_STATES = array( 'known_crawler', 'known_commercial_scanner', 'known_research_scanner' );
 
+	/**
+	 * Store of this site's robots.txt Disallow rules.
+	 *
+	 * @var Robots_Rules_Store
+	 */
 	private Robots_Rules_Store $rules;
 
 	/**

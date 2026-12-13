@@ -11,6 +11,8 @@
  * header first on a given request, the value is byte-identical to what any
  * other pillar builder would have sent -- no coordination between builders
  * is needed even though each is hooked independently on `send_headers`.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds and sends the plugin's shared Reporting API endpoint headers.
+ */
 class Reporting_Endpoint {
 
 	/**
@@ -77,6 +82,9 @@ class Reporting_Endpoint {
 	 * this plugin can't know. The hint only ever selects a throttle
 	 * bucket; the stored surface still comes from the report's own
 	 * document URI.
+	 *
+	 * @param string $surface CSP surface the header is for.
+	 * @return string Report URL.
 	 */
 	public static function url_for_surface( string $surface ): string {
 		$url = self::url();
@@ -91,6 +99,9 @@ class Reporting_Endpoint {
 	 * The surface a report request claims via url_for_surface()'s hint,
 	 * or 'frontend' when it carries none (or an unrecognised one). Client
 	 * supplied, so only ever used to pick a throttle bucket.
+	 *
+	 * @param mixed $value Surface hint from the report request's query string.
+	 * @return string 'admin', 'login' or 'frontend'.
 	 */
 	public static function surface_hint( mixed $value ): string {
 		$value = is_string( $value ) ? strtolower( trim( $value ) ) : '';
@@ -111,6 +122,12 @@ class Reporting_Endpoint {
 		return '' !== $override && self::is_allowed_url( $override );
 	}
 
+	/**
+	 * Whether a URL is usable as a report endpoint: http or https, with a host, and safe to put in a header.
+	 *
+	 * @param string $url URL to check.
+	 * @return bool
+	 */
 	public static function is_allowed_url( string $url ): bool {
 		if ( preg_match( '/[\r\n"\\\\]/', $url ) ) {
 			return false;
@@ -132,6 +149,9 @@ class Reporting_Endpoint {
 	 * clients, the deprecated Report-To header carrying the same group/URL.
 	 * Safe to call from more than one pillar builder on the same request --
 	 * every call for the same surface produces the same header value.
+	 *
+	 * @param string $surface CSP surface the headers are for.
+	 * @return void
 	 */
 	public static function emit_headers( string $surface = 'frontend' ): void {
 		foreach ( self::header_lines( $surface ) as $line ) {
@@ -142,6 +162,7 @@ class Reporting_Endpoint {
 	/**
 	 * The header lines emit_headers() sends, as "Name: value" strings.
 	 *
+	 * @param string $surface CSP surface the headers are for.
 	 * @return string[]
 	 */
 	public static function header_lines( string $surface = 'frontend' ): array {

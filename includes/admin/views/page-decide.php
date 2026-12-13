@@ -9,6 +9,8 @@
  * re-implementation of any of them.
  *
  * Rendered by Admin_UI::render_decide().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

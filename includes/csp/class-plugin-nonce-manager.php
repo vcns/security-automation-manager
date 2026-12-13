@@ -2,6 +2,8 @@
 /**
  * Thin static bridge so Policy_Builder can read the nonce without
  * requiring a direct reference to the Nonce_Manager singleton.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -12,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Static bridge that gives Policy_Builder the request's CSP nonce.
+ */
 final class Plugin_Nonce_Manager {
 	/**
 	 * Returns the nonce of the plugin's own nonce manager, cached for the request.

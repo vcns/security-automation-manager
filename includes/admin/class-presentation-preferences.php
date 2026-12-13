@@ -11,6 +11,8 @@
  * in this file touches an option, a pillar profile, a policy store, or any
  * other security configuration -- see the class docblock's own boundary:
  * a presentation preference must never become a security-control decision.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores and resolves per-user presentation preferences for the admin screens.
+ */
 class Presentation_Preferences {
 
 	private const META_ONBOARDING_STATE = 'wp_sam_presentation_onboarding_state';
@@ -54,6 +59,7 @@ class Presentation_Preferences {
 	 * back to defaults for anything missing or not on the fixed allow-list --
 	 * stored meta is never trusted as-is.
 	 *
+	 * @param int|null $user_id User id, defaults to the current user.
 	 * @return array{onboarding_state:string,relationship:string,security_familiarity:string,presentation_depth:string,landing_emphasis:string}
 	 */
 	public static function get_for_user( ?int $user_id = null ): array {
@@ -86,9 +92,11 @@ class Presentation_Preferences {
 	 * outright, so a malformed request can never leave preferences in a
 	 * partially-invalid state.
 	 *
-	 * @param array<string,mixed> $raw Raw request values, keyed by field name
-	 *                                 (relationship, security_familiarity,
-	 *                                 presentation_depth, landing_emphasis).
+	 * @param int                 $user_id User id.
+	 * @param array<string,mixed> $raw     Raw request values, keyed by field name
+	 *                                     (relationship, security_familiarity,
+	 *                                     presentation_depth, landing_emphasis).
+	 * @return array The user's resolved preferences after saving.
 	 */
 	public static function save_for_user( int $user_id, array $raw ): array {
 		$resolved = array(
@@ -112,6 +120,9 @@ class Presentation_Preferences {
 	 * skipped state plus the Balanced/Overall defaults. It deliberately
 	 * leaves relationship and security_familiarity unset: no role or
 	 * experience assumption may be made about a user who skipped.
+	 *
+	 * @param int $user_id User id.
+	 * @return array The user's resolved preferences after skipping.
 	 */
 	public static function skip_for_user( int $user_id ): array {
 		update_user_meta( $user_id, self::META_ONBOARDING_STATE, 'skipped' );
@@ -121,7 +132,12 @@ class Presentation_Preferences {
 		return self::get_for_user( $user_id );
 	}
 
-	/** Human-readable label for a presentation-depth value, for the small unobtrusive "Presentation: Balanced" indicator (spec §13.1). */
+	/**
+	 * Human-readable label for a presentation-depth value, for the small unobtrusive "Presentation: Balanced" indicator (spec §13.1).
+	 *
+	 * @param string $depth Presentation depth value.
+	 * @return string Translated label; unknown values read as Balanced.
+	 */
 	public static function depth_label( string $depth ): string {
 		switch ( $depth ) {
 			case 'simple':
@@ -144,7 +160,14 @@ class Presentation_Preferences {
 		return null !== $user_id ? $user_id : get_current_user_id();
 	}
 
-	/** @param string[] $allowed */
+	/**
+	 * Returns the value if it is a string on the allow-list, otherwise the fallback.
+	 *
+	 * @param mixed    $value    Stored or submitted value.
+	 * @param string[] $allowed  Allowed values.
+	 * @param string   $fallback Value to use when $value is not allowed.
+	 * @return string Allowed value or the fallback.
+	 */
 	private static function normalise( mixed $value, array $allowed, string $fallback ): string {
 		$value = is_string( $value ) ? $value : '';
 		return in_array( $value, $allowed, true ) ? $value : $fallback;

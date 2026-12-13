@@ -41,6 +41,8 @@
  *     were both unbuilt when this issue was written; exceptions are
  *     covered now that #177 shipped, verification targets remain excluded
  *     pending #182 (external verification service, still unbuilt).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -53,6 +55,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects schema downgrades, snapshots configuration tables before migrations and restores same-version snapshots.
+ */
 class Rollback_Guard {
 
 	public const DOWNGRADE_OPTION = 'wp_sam_schema_downgrade_detected';
@@ -92,6 +97,8 @@ class Rollback_Guard {
 	);
 
 	/**
+	 * Compares the installed database schema version with the one this code expects.
+	 *
 	 * @return string One of 'up_to_date', 'upgrade_needed', 'downgrade_detected'.
 	 */
 	public static function schema_state(): string {
@@ -114,6 +121,10 @@ class Rollback_Guard {
 	 * load while the mismatch persists, and re-logging identically on
 	 * every request would flood the audit log for what is, after the
 	 * first detection, an unchanged, already-recorded condition.
+	 *
+	 * @param int $installed Schema version recorded in the database.
+	 * @param int $code      Schema version this code expects (WP_SAM_DB_VERSION).
+	 * @return void
 	 */
 	public static function record_downgrade_detected( int $installed, int $code ): void {
 		$existing = get_option( self::DOWNGRADE_OPTION, array() );
@@ -177,6 +188,10 @@ class Rollback_Guard {
 	 * before a forward migration is allowed to touch them. Called from
 	 * Plugin::maybe_upgrade_db() only when schema_state() === 'upgrade_needed',
 	 * i.e. immediately before Activator::activate() runs.
+	 *
+	 * @param int $from_version Schema version before the migration.
+	 * @param int $to_version   Schema version the migration moves to.
+	 * @return void
 	 */
 	public static function snapshot_before_migration( int $from_version, int $to_version ): void {
 		global $wpdb;
@@ -249,6 +264,8 @@ class Rollback_Guard {
 	}
 
 	/**
+	 * Lists stored migration snapshots, newest first, with whether each can still be restored.
+	 *
 	 * @return array<int,array{id:int,from_version:int,to_version:int,created_at:string,restorable:bool}>
 	 */
 	public static function list_snapshots(): array {
@@ -287,6 +304,7 @@ class Rollback_Guard {
 	 * whose data has become corrupted, matching restore_snapshot()'s own
 	 * failure handling for those same cases.
 	 *
+	 * @param int $snapshot_id Migration snapshot ID.
 	 * @return array{to_version:int, tables:array<string,int>, options:array<int,string>}|null
 	 */
 	public static function snapshot_contents( int $snapshot_id ): ?array {
@@ -340,6 +358,7 @@ class Rollback_Guard {
 	 * running code's schema no longer matches exactly what the snapshot
 	 * was taken for.
 	 *
+	 * @param int $snapshot_id Migration snapshot ID.
 	 * @return array{ok:bool, reason?:string, partial?:bool, tables_restored?:array<int,string>, tables_skipped?:array<int,string>, options_restored?:array<int,string>}
 	 */
 	public static function restore_snapshot( int $snapshot_id ): array {

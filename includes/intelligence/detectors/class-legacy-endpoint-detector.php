@@ -3,7 +3,7 @@
  * Recognises requests to legacy or commonly-abused WordPress endpoints
  * (.roadmap/phase3_early_plan.md §11.13).
  *
- * xmlrpc.php is the flagship signal here, and deliberately scored low/
+ * The xmlrpc.php endpoint is the flagship signal here, and deliberately scored low/
  * medium rather than high/critical: it's still a legitimate, actively-used
  * core endpoint (the mobile app, pingback, some plugins), and this family
  * can only see the request path, not the XML-RPC method actually being
@@ -15,6 +15,8 @@
  * enforce-capable but still defaults to observation: whether xmlrpc.php
  * is even in genuine use is a per-site judgement call, not something this
  * detector can determine for every install.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags requests to legacy or commonly abused WordPress endpoints such as xmlrpc.php.
+ */
 final class Legacy_Endpoint_Detector extends Pattern_Detector {
 
 	/**

@@ -15,6 +15,8 @@
  * roadmap's own note, these are "maintained as versioned intelligence
  * rather than fixed assumptions embedded permanently in code" -- see
  * ruleset_version().
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Detects probes for exposed PHP diagnostic tools and known vulnerable test endpoints.
+ */
 final class Php_Probe_Detector extends Pattern_Detector {
 
 	/**

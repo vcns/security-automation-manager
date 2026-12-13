@@ -19,6 +19,8 @@
  * count (not a 24h event count -- Traffic_Block_Store has no historical
  * log), and "Security changes detected" counts newly-detected drift rows,
  * not still-open ones from any time.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -33,11 +35,18 @@ use WP_SAM\Intelligence\Drift_Store;
 use WP_SAM\Intelligence\Event_Store;
 use WP_SAM\Intelligence\Traffic_Block_Store;
 
+/**
+ * Computes the recent-activity counts shown to administrators.
+ */
 class Recent_Activity {
 
 	private const PERIOD_HOURS = 24;
 
-	/** @return array<int, array{label:string, value:int, definition:string}> */
+	/**
+	 * Returns each recent-activity metric with its label, value and definition.
+	 *
+	 * @return array<int, array{label:string, value:int, definition:string}>
+	 */
 	public function metrics(): array {
 		return array(
 			array(

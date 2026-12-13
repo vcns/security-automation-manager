@@ -2,6 +2,8 @@
 /**
  * Runs when the plugin is deleted from the Plugins screen.
  * Removes all custom database tables and option entries.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {

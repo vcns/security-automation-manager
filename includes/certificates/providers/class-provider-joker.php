@@ -5,6 +5,8 @@
  *
  * Enable "Dynamic DNS" for the zone in Joker's DNS editor to obtain the
  * username/password pair; they are valid only for _acme-challenge labels.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Joker.com's TXT replace endpoint.
+ */
 class Provider_Joker extends Dns_Provider {
 
 	private const API = 'https://svc.joker.com/nic/replace';

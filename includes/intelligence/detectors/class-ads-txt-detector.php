@@ -7,6 +7,8 @@
  * adverse). ads.txt has no Disallow-style directive to check compliance
  * against, so unlike robots.txt/agents.txt there is no second, compliance-
  * checking detector alongside this one -- see Ads_Txt_Store's own docblock.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -17,6 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises requests for ads.txt.
+ */
 final class Ads_Txt_Detector extends Pattern_Detector {
 
 	/**

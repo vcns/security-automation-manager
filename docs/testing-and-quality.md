@@ -30,7 +30,7 @@ The repository should enforce these checks on pull requests:
 Current baseline:
 
 - PHP syntax lint via `composer run lint:php`
-- PHPCS via `composer run lint:phpcs`, against `WordPress-Extra` (WordPress-Core plus the escaping, nonce, sanitisation and prepared-SQL sniffs) and `WordPressVIPMinimum` (WordPress VIP's security and performance sniffs). VIP rules that only describe VIP hosting are excluded in `phpcs.xml.dist`, each with its reason; `WordPress-Docs` is not enabled yet
+- PHPCS via `composer run lint:phpcs`, against `WordPress-Extra` (WordPress-Core plus the escaping, nonce, sanitisation and prepared-SQL sniffs) and `WordPressVIPMinimum` (WordPress VIP's security and performance sniffs). VIP rules that only describe VIP hosting are excluded in `phpcs.xml.dist`, each with its reason; and `WordPress-Docs` (every file, class, function and property documented, with tags matching the code)
 - PHPUnit via `composer run test:no-coverage`
 - release ZIP smoke build for development pull requests
 - source branch policy allowing `chore/*`, `docs/*`, `feature/*`, `fix/*`, `hotfix/*`, and `release/*` branches into `development` (two-stage flow; `codex/*` is not allowed); `development`, `release/*`, and `hotfix/*` into `main`
