@@ -9,6 +9,8 @@
  * overridden by automatic detection. Traffic_Guard is the only caller that
  * decides what to actually DO with a match; this class only answers
  * "is there a rule for this IP".
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,11 +21,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores administrator-entered IP allow and block rules and matches addresses against them.
+ */
 final class Ip_Rule_Store {
 
 	public const LIST_TYPES = array( 'block', 'allow' );
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every IP rule, newest first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_ip_rules';
@@ -97,6 +106,8 @@ final class Ip_Rule_Store {
 	 * admin decision to block should never be silently defeated by an
 	 * older, broader allow rule.
 	 *
+	 * @param string $ip      IP address to check.
+	 * @param string $surface Request surface.
 	 * @return array<string, mixed>|null
 	 */
 	public function match( string $ip, string $surface ): ?array {
@@ -127,12 +138,21 @@ final class Ip_Rule_Store {
 	 * Whether a rule for $cidr would apply to $ip -- the same test match()
 	 * makes, for a rule that hasn't been saved yet. Admin_UI uses it to warn
 	 * an administrator before they block their own address.
+	 *
+	 * @param string $cidr IP address or CIDR range of the proposed rule.
+	 * @param string $ip   IP address to test.
+	 * @return bool True when the rule would apply to $ip.
 	 */
 	public function covers( string $cidr, string $ip ): bool {
 		return '' !== trim( $cidr ) && Cidr_Matcher::ip_in_cidr( $ip, $this->normalise_cidr( trim( $cidr ) ) );
 	}
 
-	/** Accepts a bare IP (no "/N") as shorthand for an exact-address match. */
+	/**
+	 * Accepts a bare IP (no "/N") as shorthand for an exact-address match.
+	 *
+	 * @param string $cidr IP address or CIDR range.
+	 * @return string CIDR range.
+	 */
 	private function normalise_cidr( string $cidr ): string {
 		if ( str_contains( $cidr, '/' ) ) {
 			return $cidr;

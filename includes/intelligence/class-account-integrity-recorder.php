@@ -22,6 +22,8 @@
  * (old_roles empty) and "existing user promoted to admin" (old_roles
  * non-empty, administrator not among them) without needing user_register
  * as well, which fires before roles are attached and would double-count.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -32,8 +34,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records new administrator accounts and administrator role grants in the change log.
+ */
 final class Account_Integrity_Recorder {
 
+	/**
+	 * Change log that records the events.
+	 *
+	 * @var Change_Log_Store
+	 */
 	private Change_Log_Store $log;
 
 	/**
@@ -54,7 +64,14 @@ final class Account_Integrity_Recorder {
 		add_action( 'set_user_role', array( $this, 'on_set_user_role' ), 10, 3 );
 	}
 
-	/** @param array<int, string> $old_roles */
+	/**
+	 * Records a change log entry when a user gains the administrator role.
+	 *
+	 * @param int                $user_id   User ID.
+	 * @param string             $role      New role.
+	 * @param array<int, string> $old_roles Roles the user had before.
+	 * @return void
+	 */
 	public function on_set_user_role( int $user_id, string $role, array $old_roles ): void {
 		if ( 'administrator' !== $role || in_array( 'administrator', $old_roles, true ) ) {
 			return;

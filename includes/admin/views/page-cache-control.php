@@ -15,6 +15,8 @@
  * control the way this page does).
  *
  * Rendered by Admin_UI::render_cache_control().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

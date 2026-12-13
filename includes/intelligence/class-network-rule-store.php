@@ -17,6 +17,8 @@
  * a single trusted IP within an otherwise-blocked country already works via
  * a narrower Ip_Rule_Store allow entry, which Traffic_Guard checks first
  * and which always wins.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,11 +29,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores ASN and country network rules and matches requests against them.
+ */
 final class Network_Rule_Store {
 
 	public const RULE_TYPES = array( 'asn', 'country' );
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every network rule, newest first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_network_rules';
@@ -114,6 +123,9 @@ final class Network_Rule_Store {
 	 * $asn or $country may be null (e.g. Geo-IP not configured) -- a null
 	 * value simply never matches an 'asn' or 'country' rule respectively.
 	 *
+	 * @param int|null    $asn     Request's autonomous system number, or null when unknown.
+	 * @param string|null $country Request's country code, or null when unknown.
+	 * @param string      $surface Surface slug.
 	 * @return array<string, mixed>|null
 	 */
 	public function match( ?int $asn, ?string $country, string $surface ): ?array {
@@ -136,7 +148,13 @@ final class Network_Rule_Store {
 		return null;
 	}
 
-	/** Strips a leading "AS"/"as" prefix from an ASN (e.g. "AS15169" -> "15169"); uppercases a country code. */
+	/**
+	 * Strips a leading "AS"/"as" prefix from an ASN (e.g. "AS15169" -> "15169"); uppercases a country code.
+	 *
+	 * @param string $rule_type Rule type, 'asn' or 'country'.
+	 * @param string $value     Rule value as entered.
+	 * @return string Normalised value, or an empty string when invalid.
+	 */
 	private function normalise_value( string $rule_type, string $value ): string {
 		$value = trim( $value );
 

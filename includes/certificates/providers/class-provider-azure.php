@@ -4,6 +4,8 @@
  *
  * Recommend a dedicated app registration granted only the "DNS Zone
  * Contributor" role on the relevant zone or resource group.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,11 +18,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Azure DNS.
+ */
 class Provider_Azure extends Dns_Provider {
 
 	private const ARM         = 'https://management.azure.com';
 	private const API_VERSION = '2018-05-01';
 
+	/**
+	 * OAuth2 access token, fetched on first use and reused for later requests.
+	 *
+	 * @var string|null
+	 */
 	private ?string $token = null;
 
 	/**

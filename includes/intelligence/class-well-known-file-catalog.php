@@ -13,6 +13,8 @@
  * until an administrator saves (Well_Known_File_Editor), and then only
  * through WordPress itself (Well_Known_File_Server) -- this plugin never
  * writes a file into the site's folder.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Describes the well-known files this plugin can serve, with their templates and checks.
+ */
 final class Well_Known_File_Catalog {
 
 	/** Far larger than any of these files needs; keeps a pasted mistake out of the options table. */
@@ -55,7 +60,11 @@ final class Well_Known_File_Catalog {
 	/** Problems listed per save; the rest would only bury the first ones. */
 	private const MAX_PROBLEMS = 5;
 
-	/** @return array<string, array{label:string, paths:array<int,string>, purpose:string}> */
+	/**
+	 * Returns every well-known file this plugin handles, keyed by file key.
+	 *
+	 * @return array<string, array{label:string, paths:array<int,string>, purpose:string}>
+	 */
 	public static function files(): array {
 		return array(
 			'robots'         => array(
@@ -101,6 +110,12 @@ final class Well_Known_File_Catalog {
 		);
 	}
 
+	/**
+	 * Checks whether a key names one of the catalogued files.
+	 *
+	 * @param string $key File key.
+	 * @return bool True when the key is in the catalogue.
+	 */
 	public static function has( string $key ): bool {
 		return isset( self::files()[ $key ] );
 	}
@@ -109,6 +124,9 @@ final class Well_Known_File_Catalog {
 	 * The address readers use for this file: its first path on this site,
 	 * or for MTA-STS.txt the policy address on mta-sts.<domain> (empty when
 	 * the site's address isn't a domain name).
+	 *
+	 * @param string $key File key.
+	 * @return string File URL.
 	 */
 	public static function url( string $key ): string {
 		if ( 'mta-sts' === $key ) {
@@ -117,7 +135,12 @@ final class Well_Known_File_Catalog {
 		return home_url( self::files()[ $key ]['paths'][0] ?? '/' );
 	}
 
-	/** Which file a request path asks for, or null when it isn't one of them. */
+	/**
+	 * Which file a request path asks for, or null when it isn't one of them.
+	 *
+	 * @param string $path Request path.
+	 * @return string|null File key, or null.
+	 */
 	public static function key_for_path( string $path ): ?string {
 		foreach ( self::files() as $key => $file ) {
 			if ( in_array( $path, $file['paths'], true ) ) {
@@ -141,6 +164,9 @@ final class Well_Known_File_Catalog {
 	 * Whether this plugin can serve this file for this site at all: from
 	 * the root of its domain, and for MTA-STS.txt only when the address
 	 * is a domain name mail can be sent to.
+	 *
+	 * @param string $key File key.
+	 * @return bool True when the file can be served.
 	 */
 	public static function can_serve( string $key ): bool {
 		return self::serves_from_root() && ( 'mta-sts' !== $key || '' !== Mta_Sts_Policy::domain() );
@@ -164,6 +190,7 @@ final class Well_Known_File_Catalog {
 	 * The web server sends those before WordPress runs, so a version saved
 	 * here never reaches visitors while one exists.
 	 *
+	 * @param string $key File key.
 	 * @return array<int, string>
 	 */
 	public static function files_on_disk( string $key ): array {
@@ -181,6 +208,7 @@ final class Well_Known_File_Catalog {
 	 * Starter versions for the editor, built from this site's own details.
 	 * The first is the one a missing file's editor opens with.
 	 *
+	 * @param string $key File key.
 	 * @return array<string, array{label:string, description:string, content:string}>
 	 */
 	public static function templates( string $key ): array {
@@ -209,6 +237,9 @@ final class Well_Known_File_Catalog {
 	 * Normalises submitted text the way it is stored and served: Unix line
 	 * endings, no byte-order mark or control characters, no leading blank
 	 * lines, exactly one trailing newline. Returns '' for blank input.
+	 *
+	 * @param string $raw Submitted text.
+	 * @return string Normalised text.
 	 */
 	public static function sanitize( string $raw ): string {
 		$text = str_replace( array( "\r\n", "\r" ), "\n", $raw );
@@ -228,6 +259,8 @@ final class Well_Known_File_Catalog {
 	 * line that isn't a seller record, an MTA-STS policy in enforce mode
 	 * that leaves out one of the domain's own mail servers.
 	 *
+	 * @param string $key     File key.
+	 * @param string $content Sanitised file contents.
 	 * @return array<int, string>
 	 */
 	public static function problems( string $key, string $content ): array {
@@ -268,7 +301,11 @@ final class Well_Known_File_Catalog {
 
 	// ── Templates ─────────────────────────────────────────────────────────────
 
-	/** @return array<string, array{label:string, description:string, content:string}> */
+	/**
+	 * Returns the robots.txt starter templates.
+	 *
+	 * @return array<string, array{label:string, description:string, content:string}>
+	 */
 	private static function robots_templates(): array {
 		$default = self::wordpress_default_robots_rules();
 		$sitemap = self::core_sitemap_url();
@@ -298,7 +335,11 @@ final class Well_Known_File_Catalog {
 		);
 	}
 
-	/** @return array<string, array{label:string, description:string, content:string}> */
+	/**
+	 * Returns the agents.txt starter templates.
+	 *
+	 * @return array<string, array{label:string, description:string, content:string}>
+	 */
 	private static function agents_templates(): array {
 		$admin_path = (string) wp_parse_url( admin_url(), PHP_URL_PATH );
 		$login_path = (string) wp_parse_url( wp_login_url(), PHP_URL_PATH );
@@ -317,7 +358,11 @@ final class Well_Known_File_Catalog {
 		);
 	}
 
-	/** @return array<string, array{label:string, description:string, content:string}> */
+	/**
+	 * Returns the security.txt starter template.
+	 *
+	 * @return array<string, array{label:string, description:string, content:string}>
+	 */
 	private static function security_templates(): array {
 		$email = (string) get_option( 'admin_email', '' );
 		if ( '' === $email ) {
@@ -336,7 +381,11 @@ final class Well_Known_File_Catalog {
 		);
 	}
 
-	/** @return array<string, array{label:string, description:string, content:string}> */
+	/**
+	 * Returns the humans.txt starter template.
+	 *
+	 * @return array<string, array{label:string, description:string, content:string}>
+	 */
 	private static function humans_templates(): array {
 		$name = (string) get_bloginfo( 'name' );
 		if ( '' === $name ) {
@@ -352,7 +401,13 @@ final class Well_Known_File_Catalog {
 		);
 	}
 
-	/** @return array<string, array{label:string, description:string, content:string}> */
+	/**
+	 * Returns the ads.txt or app-ads.txt starter templates.
+	 *
+	 * @param string $google_label       Label of the Google template.
+	 * @param string $google_description Description of the Google template.
+	 * @return array<string, array{label:string, description:string, content:string}>
+	 */
 	private static function ads_templates( string $google_label, string $google_description ): array {
 		return array(
 			'google' => array(
@@ -398,6 +453,7 @@ final class Well_Known_File_Catalog {
 	 * Robots.txt syntax (RFC 9309), which agents.txt shares: every line is
 	 * "Field: value", and Allow/Disallow belong to a User-agent group.
 	 *
+	 * @param string $content Sanitised file contents.
 	 * @return array<int, string>
 	 */
 	private static function robots_problems( string $content ): array {
@@ -432,6 +488,7 @@ final class Well_Known_File_Catalog {
 	 * RFC 9116's two required fields: at least one Contact (a mailto:,
 	 * https:// or tel: URI) and exactly one Expires, still in the future.
 	 *
+	 * @param string $content Sanitised file contents.
 	 * @return array<int, string>
 	 */
 	private static function security_problems( string $content ): array {
@@ -478,6 +535,7 @@ final class Well_Known_File_Catalog {
 	 * IAB ads.txt 1.1 records (domain, account ID, DIRECT or RESELLER,
 	 * optional certification ID) and variables (CONTACT=, OWNERDOMAIN=, ...).
 	 *
+	 * @param string $content Sanitised file contents.
 	 * @return array<int, string>
 	 */
 	private static function ads_problems( string $content ): array {

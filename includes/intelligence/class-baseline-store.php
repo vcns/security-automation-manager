@@ -10,6 +10,8 @@
  * elsewhere (CSP's learning window, Traffic Guard's observe/enforce
  * gate). approve() clears is_current on every prior row rather than
  * deleting it, so baseline history stays available for comparison.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,9 +22,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads and writes administrator-approved security baselines.
+ */
 final class Baseline_Store {
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the current baseline row.
+	 *
+	 * @return array<string, mixed>|null Baseline row, or null when none has been captured.
+	 */
 	public function get_current(): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_security_baselines';
@@ -31,7 +40,11 @@ final class Baseline_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every baseline version, newest first, without the stored state.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_security_baselines';
@@ -43,7 +56,11 @@ final class Baseline_Store {
 	/**
 	 * Captures the given state as the new current baseline.
 	 *
-	 * @param array<int, array{category:string, surface:string, item_key:string, value:string}> $state
+	 * @param array<int, array{category:string, surface:string, item_key:string, value:string}> $state      State items to record.
+	 * @param string                                                                            $state_hash Hash of $state.
+	 * @param int                                                                               $admin_id   ID of the approving administrator.
+	 * @param string                                                                            $note       Administrator's note.
+	 * @return int ID of the new baseline row.
 	 */
 	public function approve( array $state, string $state_hash, int $admin_id, string $note ): int {
 		global $wpdb;

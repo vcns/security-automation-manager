@@ -16,6 +16,8 @@
  * Page_Cache_Purger uses this to tell whether a change is worth clearing
  * page caches for, and Delivered_Policy_Check uses it to tell whether the
  * policy visitors receive is the current one.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -26,6 +28,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Canonicalises and compares CSP header values, ignoring nonce and hash sources.
+ */
 final class Policy_Fingerprint {
 
 	/** A 'nonce-…' source, or a 'sha256-…', 'sha384-…' or 'sha512-…' hash source. */

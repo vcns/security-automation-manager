@@ -1,8 +1,10 @@
 <?php
 /**
- * netcup driver (CCP JSON webservice, customer number + API key/password).
+ * Driver for netcup (CCP JSON webservice, customer number + API key/password).
  * updateDnsRecords with deleterecord=true removes entries; the record set
  * is otherwise merged server-side, so no read-modify-write risk.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,10 +17,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through the netcup CCP webservice.
+ */
 class Provider_Netcup extends Dns_Provider {
 
 	private const API = 'https://ccp.netcup.net/run/webservice/servers/endpoint.php?JSON';
 
+	/**
+	 * CCP API session ID, obtained by logging in on first use.
+	 *
+	 * @var string|null
+	 */
 	private ?string $session = null;
 
 	/**

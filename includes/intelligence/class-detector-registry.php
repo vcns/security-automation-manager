@@ -2,7 +2,7 @@
 /**
  * Registry of available request detectors.
  *
- * register_defaults() (called once from Plugin::register_detectors())
+ * The register_defaults() method (called once from Plugin::register_detectors())
  * registers the deterministic detector families free and available in every
  * build: the original ten from Phase 3C (technology mismatch, command/SQL/
  * protocol injection, sensitive directories/files, setup/install probes,
@@ -25,6 +25,8 @@
  * add their own detector without this class, or anything else in core,
  * knowing they exist. This is the same extension-point pattern
  * Automation_Mode_Registry already uses.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -49,11 +51,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Holds the request detectors that Detector_Engine runs, keyed by detector ID.
+ */
 final class Detector_Registry {
 
-	/** @var array<string, Detector> */
+	/**
+	 * Registered detectors, keyed by detector ID.
+	 *
+	 * @var array<string, Detector>
+	 */
 	private static array $detectors = array();
 
+	/**
+	 * Whether register_defaults() has already run.
+	 *
+	 * @var bool
+	 */
 	private static bool $defaults_registered = false;
 
 	/**
@@ -121,12 +135,20 @@ final class Detector_Registry {
 		return self::$detectors[ $id ] ?? null;
 	}
 
-	/** @return array<string> every registered detector id. */
+	/**
+	 * Returns the IDs of every registered detector.
+	 *
+	 * @return array<string> Every registered detector ID.
+	 */
 	public static function keys(): array {
 		return array_keys( self::$detectors );
 	}
 
-	/** @return array<Detector> every registered detector, for Detector_Engine to iterate. */
+	/**
+	 * Returns every registered detector.
+	 *
+	 * @return array<Detector> Every registered detector, for Detector_Engine to iterate.
+	 */
 	public static function all(): array {
 		return array_values( self::$detectors );
 	}

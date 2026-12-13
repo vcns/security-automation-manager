@@ -15,6 +15,8 @@
  * Chromium supports a native Cross-Origin-Opener-Policy-Report-Only header
  * plus Reporting API delivery, so a real breakage signal can be gathered
  * before committing to enforcement -- see payload.mode below.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds the Cross-Origin-Opener-Policy header, in report-only or enforcing mode, per surface.
+ */
 class Cross_Origin_Opener_Policy_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'cross-origin-opener-policy';
@@ -32,10 +37,12 @@ class Cross_Origin_Opener_Policy_Builder extends Pillar_Header_Builder {
 	public const VALID_VALUES = array( 'unsafe-none', 'same-origin', 'same-origin-allow-popups' );
 
 	/**
-	 * disabled: no header emitted at all.
-	 * report-only: Cross-Origin-Opener-Policy-Report-Only + Reporting API
+	 * Modes this pillar supports.
+	 *
+	 * 'disabled': no header emitted at all.
+	 * 'report-only': Cross-Origin-Opener-Policy-Report-Only + Reporting API
 	 *   endpoint, so violations are observable without breaking anything.
-	 * enforce: the real, enforcing Cross-Origin-Opener-Policy header.
+	 * 'enforce': the real, enforcing Cross-Origin-Opener-Policy header.
 	 */
 	public const VALID_MODES = array( 'disabled', 'report-only', 'enforce' );
 
@@ -110,6 +117,9 @@ class Cross_Origin_Opener_Policy_Builder extends Pillar_Header_Builder {
 	 * predates the mode field was, by definition, unconditionally
 	 * enforcing whenever enabled; an upgrade must not silently switch
 	 * it to report-only or stop emitting the header.
+	 *
+	 * @param array $profile Pillar profile row.
+	 * @return string Mode: disabled, report-only or enforce.
 	 */
 	public static function extract_mode( array $profile ): string {
 		$payload = json_decode( (string) ( $profile['payload'] ?? '' ), true );

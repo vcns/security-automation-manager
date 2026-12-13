@@ -6,6 +6,8 @@
  *
  * Schema version 2 adds override_expires_at and override_owner to
  * csp_policy_profiles to support the full promotion gate checks (§4.12).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs plugin activation: table creation and upgrades, data migrations, default seeding and cron scheduling.
+ */
 class Activator {
 
 	/**
@@ -328,6 +333,13 @@ class Activator {
 		);
 	}
 
+	/**
+	 * Schema v39: switches a stored 'report-uri' reporting transport to 'both', once,
+	 * because a report-uri-only default let one unthrottled violation storm exhaust
+	 * a site's PHP-FPM worker pool.
+	 *
+	 * @return void
+	 */
 	private static function migrate_default_reporting_transport_to_both(): void {
 		if ( get_option( 'wp_sam_reporting_transport_defaulted_v39', false ) ) {
 			return;
@@ -1710,6 +1722,10 @@ class Activator {
 	 * needing direct $wpdb access for it. Uses RENAME TABLE, not
 	 * create+copy+drop, so existing data is preserved intact. Safe to call
 	 * on every activation: a no-op once the old-named table is gone.
+	 *
+	 * @param string $old_suffix Legacy table name without the prefix.
+	 * @param string $new_suffix New table name without the prefix.
+	 * @return void
 	 */
 	public static function rename_table_if_needed( string $old_suffix, string $new_suffix ): void {
 		global $wpdb;

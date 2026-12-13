@@ -3,6 +3,8 @@
  * DreamHost driver (api.dreamhost.com key-based API).
  * dns-add_record/dns-remove_record take the full record name, so no zone
  * resolution is required.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider that manages TXT records through DreamHost.
+ */
 class Provider_Dreamhost extends Dns_Provider {
 
 	private const API = 'https://api.dreamhost.com/';

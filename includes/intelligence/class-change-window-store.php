@@ -31,6 +31,8 @@
  * Only one window can be open at a time -- open() refuses a second one
  * while get_active() would return a row, so "is a change in progress" is
  * always an unambiguous question.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -41,9 +43,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores declared security change windows in sam_change_windows.
+ */
 final class Change_Window_Store {
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns the open change window, if any.
+	 *
+	 * @return array<string, mixed>|null
+	 */
 	public function get_active(): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_change_windows';
@@ -52,7 +61,11 @@ final class Change_Window_Store {
 		return is_array( $row ) ? $row : null;
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns every change window, most recently opened first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_change_windows';
@@ -61,7 +74,15 @@ final class Change_Window_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** Returns the new window's id, or 0 if a window is already open or the description is blank. */
+	/**
+	 * Opens a change window.
+	 *
+	 * @param string   $description        What the change is.
+	 * @param int      $admin_id           Administrator user id.
+	 * @param int|null $duration_hours     Hours until the window is due to close, or null for no limit.
+	 * @param int|null $baseline_id_before Baseline id current when the window opened, or null.
+	 * @return int The new window's id, or 0 if a window is already open or the description is blank.
+	 */
 	public function open( string $description, int $admin_id, ?int $duration_hours, ?int $baseline_id_before ): int {
 		if ( '' === trim( $description ) || null !== $this->get_active() ) {
 			return 0;

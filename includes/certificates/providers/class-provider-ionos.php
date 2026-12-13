@@ -1,6 +1,8 @@
 <?php
 /**
  * IONOS driver (developer DNS API, prefix.secret API key).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Creates and removes ACME challenge TXT records through the IONOS DNS API.
+ */
 class Provider_Ionos extends Dns_Provider {
 
 	private const API = 'https://api.hosting.ionos.com/dns/v1';
@@ -88,7 +93,11 @@ class Provider_Ionos extends Dns_Provider {
 	}
 
 	/**
+	 * Finds the IONOS zone that contains an FQDN.
+	 *
+	 * @param string $fqdn Full record name.
 	 * @return array{id:string,name:string}
+	 * @throws \RuntimeException When no matching zone exists.
 	 */
 	private function zone( string $fqdn ): array {
 		$list = $this->request( 'GET', self::API . '/zones', $this->headers() );

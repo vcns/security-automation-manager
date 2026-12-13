@@ -6,6 +6,8 @@
  * low-severity, observation-only positive signal rather than evidence of
  * anything adverse). Matches either RFC 9116's canonical /.well-known/
  * security.txt location or the deprecated root-level fallback.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records requests for security.txt as a low-severity observation.
+ */
 final class Security_Txt_Detector extends Pattern_Detector {
 
 	/**

@@ -15,6 +15,8 @@
  * would make a "uniform" resolve_status() call fictional rather than
  * genuinely shared. They stay hand-coded rows in page-overview.php, the
  * same way CSP already was before this class existed.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -40,9 +42,14 @@ use WP_SAM\Security\X_Content_Type_Options_Builder;
 use WP_SAM\Security\X_Frame_Options_Builder;
 use WP_SAM\Security\X_Permitted_Cross_Domain_Policies_Builder;
 
+/**
+ * Registers the pillars stored in the shared pillar profiles table and resolves their status.
+ */
 final class Pillar_Registry {
 
 	/**
+	 * Returns the registered pillars with their labels, pages and mode mappings.
+	 *
 	 * @return array<string, array{
 	 *     label: string,
 	 *     page: string,
@@ -201,11 +208,12 @@ final class Pillar_Registry {
 	 * per surface against a single batched fetch_rows() result without
 	 * turning an N-pillar table into N (or 4N) queries.
 	 *
-	 * enabled=false always wins over a stored mode, matching the existing
+	 * A row with enabled=false always wins over a stored mode, matching the existing
 	 * convention already in page-cross-origin.php's own mode <select>
 	 * (only consulted once a pillar is already enabled).
 	 *
-	 * @param array{enabled: bool, payload: string}|null $row null = no row at all for this pillar+surface.
+	 * @param string                                     $pillar_key Pillar key, as used in pillars().
+	 * @param array{enabled: bool, payload: string}|null $row        Null means no row at all for this pillar+surface.
 	 * @return array{state: string, label: string} state is one of Status_Badge::STATE_*.
 	 */
 	public static function resolve_status( string $pillar_key, ?array $row ): array {

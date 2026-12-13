@@ -8,6 +8,8 @@
  *
  * @var array{protected:int, learning:int, needs_attention:int} $wp_sam_scorecard_counts
  * @var string $wp_sam_action_centre_url
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

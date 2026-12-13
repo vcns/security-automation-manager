@@ -4,6 +4,8 @@
  *
  * No configurable value -- nosniff is the only defined value for this
  * header, so a surface is either on (nosniff) or off (no header).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Sends X-Content-Type-Options: nosniff on enabled surfaces.
+ */
 class X_Content_Type_Options_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'x-content-type-options';

@@ -15,6 +15,8 @@
  * concurrent requests on different surfaces can't overwrite each other's
  * entry. Writes are throttled to once per field per hour, so the per-request
  * cost on an ordinary page load is a read of an already-autoloaded option.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Per-surface record of when a CSP header was sent, trimmed or throttled.
+ */
 final class Csp_Delivery_Log {
 
 	public const OPTION_PREFIX = 'wp_sam_csp_delivery_';
@@ -41,6 +46,14 @@ final class Csp_Delivery_Log {
 	/** Finer than the hourly fields, so "last throttled" stays meaningful. */
 	private const THROTTLE_WRITE_INTERVAL_SECONDS = 5 * MINUTE_IN_SECONDS;
 
+	/**
+	 * Records that the surface's policy header was sent, restarting the
+	 * continuous-delivery clock after a gap longer than MAX_GAP_SECONDS.
+	 *
+	 * @param string   $surface CSP surface key.
+	 * @param int|null $now     Unix timestamp; defaults to the current time.
+	 * @return void
+	 */
 	public static function record_sent( string $surface, ?int $now = null ): void {
 		$now   = $now ?? time();
 		$entry = self::get( $surface );
@@ -58,6 +71,13 @@ final class Csp_Delivery_Log {
 		update_option( self::OPTION_PREFIX . $surface, $entry, true );
 	}
 
+	/**
+	 * Records that the surface's learned hashes were trimmed to fit the byte budget.
+	 *
+	 * @param string   $surface CSP surface key.
+	 * @param int|null $now     Unix timestamp; defaults to the current time.
+	 * @return void
+	 */
 	public static function record_trimmed( string $surface, ?int $now = null ): void {
 		$now   = $now ?? time();
 		$entry = self::get( $surface );
@@ -80,6 +100,10 @@ final class Csp_Delivery_Log {
 	 * dropped is never read as having run quietly. Throttled to one write
 	 * per interval like the other fields: during a real storm this is
 	 * called once per throttled IP per window.
+	 *
+	 * @param string   $surface CSP surface key.
+	 * @param int|null $now     Unix timestamp; defaults to the current time.
+	 * @return void
 	 */
 	public static function record_throttled( string $surface, ?int $now = null ): void {
 		$now   = $now ?? time();
@@ -95,7 +119,12 @@ final class Csp_Delivery_Log {
 		update_option( self::OPTION_PREFIX . $surface, $entry, true );
 	}
 
-	/** @return array{first_sent?: int, last_sent?: int, last_trimmed?: int, last_throttled?: int} */
+	/**
+	 * Returns the stored delivery entry for a surface.
+	 *
+	 * @param string $surface CSP surface key.
+	 * @return array{first_sent?: int, last_sent?: int, last_trimmed?: int, last_throttled?: int}
+	 */
 	public static function get( string $surface ): array {
 		$entry = get_option( self::OPTION_PREFIX . $surface, array() );
 		return is_array( $entry ) ? $entry : array();

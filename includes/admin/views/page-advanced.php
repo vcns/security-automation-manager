@@ -14,6 +14,8 @@
  * look would just fragment the same data.
  *
  * Rendered by Admin_UI::render_advanced().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

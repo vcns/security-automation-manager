@@ -63,6 +63,8 @@
  * PHP null as SQL NULL for %d/%s -- it casts to 0/'' -- so the upsert
  * treats 0 (asn) and '' (the rest) as the "unknown" sentinel via NULLIF,
  * rather than relying on a real NULL ever reaching the query.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -73,6 +75,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores recognised request identities and administrators' decisions on them.
+ */
 final class Scanner_Identity_Store {
 
 	private const MAX_PER_HOUR_PER_KEY = 500;
@@ -91,6 +96,22 @@ final class Scanner_Identity_Store {
 	/**
 	 * Automatic, per-request recognition write. See class docblock for why
 	 * this never touches an existing decision state.
+	 *
+	 * @param string      $ip                 Client IP address; an empty one is not recorded.
+	 * @param string      $claimed_identity   Identity the client claims, or empty for none.
+	 * @param string      $user_agent         User agent string.
+	 * @param string      $vendor_key         Scanner vendor key, or empty.
+	 * @param string      $surface            Surface slug; unknown values become 'frontend'.
+	 * @param string      $verification_state Automatic verification state; anything else becomes 'unknown'.
+	 * @param bool|null   $network_match      Whether the IP is in the vendor's published ranges, or null when not checked.
+	 * @param string      $path               Request path, or empty to skip it in recent_paths.
+	 * @param int|null    $asn                Autonomous system number, or null when not resolved.
+	 * @param string|null $asn_org            AS organisation name, or null when not resolved.
+	 * @param string|null $geo_country        Country, or null when not resolved.
+	 * @param string|null $geo_region         Region, or null when not resolved.
+	 * @param string|null $geo_city           City, or null when not resolved.
+	 * @param bool        $is_error           Whether the response was an error (HTTP 400 or above).
+	 * @return void
 	 */
 	public function record(
 		string $ip,
@@ -225,6 +246,10 @@ final class Scanner_Identity_Store {
 	 * Appends $path to the existing JSON-encoded recent_paths array,
 	 * keeping only the most recent MAX_RECENT_PATHS entries (oldest
 	 * dropped first) -- see class docblock.
+	 *
+	 * @param string $existing_json Stored recent_paths JSON, or empty.
+	 * @param string $path          Request path; an empty one is not appended.
+	 * @return string Updated JSON array.
 	 */
 	private function append_recent_path( string $existing_json, string $path ): string {
 		$paths = json_decode( $existing_json, true );
@@ -249,6 +274,10 @@ final class Scanner_Identity_Store {
 	 * encoded recent_seen_at array, keeping only the most recent
 	 * MAX_RECENT_PATHS entries -- mirrors append_recent_path() exactly, so
 	 * the two arrays stay index-aligned entry-for-entry.
+	 *
+	 * @param string $existing_json Stored recent_seen_at JSON, or empty.
+	 * @param string $timestamp     MySQL datetime of this request.
+	 * @return string Updated JSON array.
 	 */
 	private function append_recent_timestamp( string $existing_json, string $timestamp ): string {
 		$timestamps = json_decode( $existing_json, true );
@@ -271,6 +300,10 @@ final class Scanner_Identity_Store {
 	 * array, keeping only the most recent MAX_RECENT_PATHS entries -- same
 	 * bound as recent_paths/recent_seen_at, but always appends (a "not an
 	 * error" outcome is itself recorded, unlike a blank path).
+	 *
+	 * @param string $existing_json Stored recent_errors JSON, or empty.
+	 * @param bool   $is_error      Whether this request was an error.
+	 * @return string Updated JSON array.
 	 */
 	private function append_recent_error( string $existing_json, bool $is_error ): string {
 		$errors = json_decode( $existing_json, true );
@@ -295,6 +328,8 @@ final class Scanner_Identity_Store {
 	 * address. Only ever shown as a suggestion for an administrator to
 	 * confirm: an external cron service calls it too.
 	 *
+	 * @param int $days  How many days back to look.
+	 * @param int $limit Maximum addresses to return.
 	 * @return array<int, string>
 	 */
 	public function recent_wp_cron_callers( int $days = 30, int $limit = 5 ): array {
@@ -328,6 +363,8 @@ final class Scanner_Identity_Store {
 	 * detector has looked at one of its requests (see record()), so this is
 	 * the AS's visitors that drew attention, not every one.
 	 *
+	 * @param int $asn   Autonomous system number.
+	 * @param int $limit Maximum addresses to return.
 	 * @return array<int, array{ip:string, times_seen:int, last_seen_at:string}>
 	 */
 	public function addresses_for_asn( int $asn, int $limit = 50 ): array {
@@ -360,7 +397,7 @@ final class Scanner_Identity_Store {
 	 * administrator changes the list on Control → Traffic Controls → IP
 	 * Rules → This site's own addresses.
 	 *
-	 * record() only labels a row when that address next makes a request.
+	 * The record() method only labels a row when that address next makes a request.
 	 * Without this, an address added to the list kept its old label, and
 	 * the Authorise/Deny buttons, until it came back. One first recorded
 	 * under a crawler's name kept it for good, because its later requests
@@ -372,6 +409,7 @@ final class Scanner_Identity_Store {
 	 * leaves them. The table is read RELABEL_BATCH rows at a time, so a
 	 * large one is never loaded in one go.
 	 *
+	 * @param Identity_Resolver $resolver Resolves the state a row taken off the list should have.
 	 * @return int The number of rows whose state changed.
 	 */
 	public function relabel_own_addresses( Identity_Resolver $resolver ): int {
@@ -464,7 +502,14 @@ final class Scanner_Identity_Store {
 		return $this->set_decision( $id, 'explicitly_denied', $user_id, $note );
 	}
 
-	/** Reverts a row back to automatic recognition -- clears the decision so record() resumes updating it. */
+	/**
+	 * Reverts a row back to automatic recognition -- clears the decision so record() resumes updating it.
+	 *
+	 * @param int    $id      Identity id.
+	 * @param int    $user_id Administrator user id.
+	 * @param string $note    Reason note.
+	 * @return bool True when the decision was cleared.
+	 */
 	public function clear_decision( int $id, int $user_id, string $note ): bool {
 		return $this->set_decision( $id, 'unknown', $user_id, $note );
 	}

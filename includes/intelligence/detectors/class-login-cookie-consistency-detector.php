@@ -17,6 +17,8 @@
  * Only evaluates POST requests on the login surface -- a GET (loading the
  * form itself) never carries the cookie yet by definition and isn't a
  * credential-submission attempt.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,6 +31,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags login form submissions that arrive without WordPress's test cookie.
+ */
 final class Login_Cookie_Consistency_Detector extends Detector {
 
 	/**

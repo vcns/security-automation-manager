@@ -10,6 +10,8 @@
  * (csp_policy_profiles.mode, its 'enforce' CSS class, or its dedicated
  * Profiles-tab UI) -- those stay exactly as they are, since "Enforce" is
  * precise, pillar-specific terminology technical users still need there.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the shared status, automation-mode and outcome badges used across the admin pages.
+ */
 final class Status_Badge {
 
 	public const STATE_NOT_CONFIGURED = 'not-configured';
@@ -28,6 +33,8 @@ final class Status_Badge {
 	public const STATE_ACTIVE         = 'active';
 
 	/**
+	 * Renders a pillar status badge, with an optional popover note.
+	 *
 	 * @param string $state One of the STATE_* constants (an unrecognised
 	 *                      state still renders, with a neutral style,
 	 *                      rather than being rejected).
@@ -55,6 +62,9 @@ final class Status_Badge {
 	 * CSP-only: renders a per-surface automation-mode badge. $label comes
 	 * verbatim from Automation_Config::mode_label() / Automation_Mode_Registry
 	 * -- no mode identifier or label text is redefined here.
+	 *
+	 * @param string $label Automation mode label to display.
+	 * @return string Pre-escaped HTML.
 	 */
 	public static function render_automation( string $label ): string {
 		return '<span class="wp-sam-status-badge wp-sam-status-badge--automation">' . esc_html( $label ) . '</span>';

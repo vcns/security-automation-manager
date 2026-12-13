@@ -21,6 +21,8 @@
  * tab -- showing what's actually been observed for that surface.
  *
  * Rendered by Admin_UI::render_cross_origin().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

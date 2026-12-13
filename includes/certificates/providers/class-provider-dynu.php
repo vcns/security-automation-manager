@@ -2,6 +2,8 @@
 /**
  * Dynu driver (api.dynu.com v2, API key). getroot resolves the zone
  * server-side, which spares the label-walk guesswork.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -14,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * DNS-01 challenge provider for Dynu.
+ */
 class Provider_Dynu extends Dns_Provider {
 
 	private const API = 'https://api.dynu.com/v2';
@@ -83,7 +88,11 @@ class Provider_Dynu extends Dns_Provider {
 	}
 
 	/**
+	 * Resolves the Dynu root domain ID and node name for an FQDN.
+	 *
+	 * @param string $fqdn Fully qualified record name.
 	 * @return array{id:int,node:string}
+	 * @throws \RuntimeException When Dynu finds no root domain for the name.
 	 */
 	private function zone( string $fqdn ): array {
 		$root = $this->request( 'GET', self::API . '/dns/getroot/' . rawurlencode( $fqdn ), $this->headers() );

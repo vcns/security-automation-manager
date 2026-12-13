@@ -1,6 +1,8 @@
 <?php
 /**
  * GleSYS driver (api.glesys.com JSON API, account/API-key HTTP Basic).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * GleSYS DNS provider for ACME DNS-01 challenges.
+ */
 class Provider_Glesys extends Dns_Provider {
 
 	private const API = 'https://api.glesys.com';

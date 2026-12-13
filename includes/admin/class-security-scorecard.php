@@ -17,6 +17,8 @@
  * count of Protection_Status rows in that state -- an area needing
  * attention is expected to already have a corresponding Action Centre
  * item, so counting both would double-count the same underlying issue.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,9 +29,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds the factual Protected / Learning / Needs attention counts for the scorecard.
+ */
 class Security_Scorecard {
 
-	/** @return array{protected:int, learning:int, needs_attention:int} */
+	/**
+	 * Count protection areas by scorecard tile.
+	 *
+	 * @return array{protected:int, learning:int, needs_attention:int}
+	 */
 	public function counts(): array {
 		$protected = 0;
 		$learning  = 0;

@@ -15,6 +15,8 @@
  * this field, so each save of Control -> Automation Settings did exactly
  * that and silently switched every purge off; see
  * Activator::migrate_repair_zeroed_retention().
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads and sanitises the data-retention setting for visitor log tables.
+ */
 final class Data_Retention {
 
 	public const OPTION = 'wp_sam_violation_retention_days';

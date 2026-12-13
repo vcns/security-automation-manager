@@ -8,6 +8,8 @@
  * Delivered_Policy_Check (is that what visitors receive?). Only the
  * frontend surface matters to either: page caches and CDNs store public
  * pages, never wp-admin or the login page.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,15 +22,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads the frontend CSP mode, header name and policy text as they stand now.
+ */
 final class Frontend_Policy_Reader {
 
 	public const SURFACE = 'frontend';
 
+	/**
+	 * Profile loader.
+	 *
+	 * @var Policy_Data_Loader
+	 */
 	private Policy_Data_Loader $loader;
 
+	/**
+	 * Policy builder, or null until first use.
+	 *
+	 * @var Policy_Builder|null
+	 */
 	private ?Policy_Builder $builder;
 
 	/**
+	 * Constructor.
+	 *
 	 * @param Policy_Data_Loader|null $loader  Profile loader; the real wpdb-backed one by default.
 	 * @param Policy_Builder|null     $builder Policy builder; built on first use by default.
 	 */

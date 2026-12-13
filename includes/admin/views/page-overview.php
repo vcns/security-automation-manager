@@ -16,6 +16,8 @@
  * Rendered by Admin_UI::render_overview().
  *
  * @var array $readiness Readiness report from Readiness_Checker.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

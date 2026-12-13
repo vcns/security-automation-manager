@@ -15,6 +15,8 @@
  * more specific rule (e.g. ".git/config" exactly) can both match the same
  * request, and the more specific/severe one should win regardless of where
  * either happens to sit in the rules() list.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class for detectors that match a list of regex rules against part of the request.
+ */
 abstract class Pattern_Detector extends Detector {
 
 	protected const DEFAULT_CONFIDENCE = 0.75;
@@ -42,11 +47,18 @@ abstract class Pattern_Detector extends Detector {
 	);
 
 	/**
+	 * Returns the detector's named rules.
+	 *
 	 * @return array<int, array{id:string, pattern:string, severity:string, description:string, confidence?:float}>
 	 */
 	abstract protected function rules(): array;
 
-	/** @param array<string, mixed> $context Request context built by Request_Observer. */
+	/**
+	 * Returns the request string the rules are matched against.
+	 *
+	 * @param array<string, mixed> $context Request context built by Request_Observer.
+	 * @return string
+	 */
 	abstract protected function subject( array $context ): string;
 
 	/**
@@ -100,6 +112,8 @@ abstract class Pattern_Detector extends Detector {
 	}
 
 	/**
+	 * URL-decodes the match subject.
+	 *
 	 * Uses urldecode(), not rawurldecode(): the subject is a mix of request
 	 * path and query string, and a query string's "+" conventionally means
 	 * a literal space (how PHP itself populates $_GET, and how every
@@ -107,6 +121,9 @@ abstract class Pattern_Detector extends Detector {
 	 * rawurldecode() would leave "union+select+committee" with literal "+"
 	 * characters, silently breaking whitespace-sensitive rules against
 	 * exactly the ordinary traffic this phase most needs to stay quiet on.
+	 *
+	 * @param string $raw Undecoded subject from subject().
+	 * @return string
 	 */
 	private static function decode( string $raw ): string {
 		return urldecode( $raw );

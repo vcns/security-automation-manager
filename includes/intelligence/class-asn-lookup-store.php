@@ -30,6 +30,8 @@
  * this has no explicit timeout control beyond the system resolver's own
  * behaviour -- accepted here for the same reason it's accepted there,
  * not a new gap.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -40,11 +42,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Resolves IPv4 addresses to their autonomous system via Team Cymru DNS queries, with a database cache.
+ */
 final class Asn_Lookup_Store {
 
 	private const CACHE_TTL_DAYS = 30;
 
-	/** @var callable(string):array<int,string> Real dns_get_record() TXT lookup by default; injectable so tests never make a real DNS call. */
+	/**
+	 * DNS TXT lookup function.
+	 *
+	 * @var callable(string):array<int,string> Real dns_get_record() TXT lookup by default; injectable so tests never make a real DNS call.
+	 */
 	private $txt_lookup;
 
 	/**
@@ -63,7 +72,12 @@ final class Asn_Lookup_Store {
 		};
 	}
 
-	/** @return array{asn: ?int, asn_org: ?string} */
+	/**
+	 * Returns the ASN and organisation for an IPv4 address, from cache or a live lookup.
+	 *
+	 * @param string $ip IP address.
+	 * @return array{asn: ?int, asn_org: ?string}
+	 */
 	public function resolve( string $ip ): array {
 		if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
 			return array(
@@ -89,6 +103,9 @@ final class Asn_Lookup_Store {
 	 * be found. Only ever asked for by an administrator on the ASN Lookup
 	 * page, never for a visitor's request, so it's kept for a day in a
 	 * transient rather than in sam_asn_cache, which has no column for it.
+	 *
+	 * @param string $ip IP address.
+	 * @return string|null
 	 */
 	public function network_range( string $ip ): ?string {
 		if ( false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
@@ -118,6 +135,7 @@ final class Asn_Lookup_Store {
 	 * registry, and the date it was allocated. For the ASN drill-down on
 	 * the ASN Lookup page only; kept for a day in a transient.
 	 *
+	 * @param int $asn Autonomous system number.
 	 * @return array{asn:int, name:?string, country:?string, registry:?string, allocated:?string}
 	 */
 	public function describe( int $asn ): array {
@@ -152,12 +170,22 @@ final class Asn_Lookup_Store {
 		return $result;
 	}
 
-	/** Team Cymru's origin query hostname for an IPv4 address: its octets reversed. */
+	/**
+	 * Team Cymru's origin query hostname for an IPv4 address: its octets reversed.
+	 *
+	 * @param string $ip IPv4 address.
+	 * @return string
+	 */
 	private function origin_hostname( string $ip ): string {
 		return implode( '.', array_reverse( explode( '.', $ip ) ) ) . '.origin.asn.cymru.com';
 	}
 
-	/** @return array{asn: ?int, asn_org: ?string}|null */
+	/**
+	 * Returns the cached ASN result for an IP address, or null when none is fresh.
+	 *
+	 * @param string $ip IP address.
+	 * @return array{asn: ?int, asn_org: ?string}|null
+	 */
 	private function cached( string $ip ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_asn_cache';
@@ -223,7 +251,12 @@ final class Asn_Lookup_Store {
 		$wpdb->insert( $table, $data );
 	}
 
-	/** @return array{asn: ?int, asn_org: ?string} */
+	/**
+	 * Looks up the ASN and organisation for an IP address over DNS.
+	 *
+	 * @param string $ip IPv4 address.
+	 * @return array{asn: ?int, asn_org: ?string}
+	 */
 	private function live_lookup( string $ip ): array {
 		$origin = ( $this->txt_lookup )( $this->origin_hostname( $ip ) );
 

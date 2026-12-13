@@ -10,6 +10,8 @@
  * wp-cron only fires on traffic, so a genuinely idle site can drift past a
  * renewal deadline. The Certificates page recommends a real system cron
  * hitting wp-cron.php; docs/certificates.md shows the one-liner.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,11 +22,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Schedules certificate issuance and renewal-check cron events.
+ */
 class Renewal_Scheduler {
 
 	public const ISSUE_HOOK   = 'wp_sam_cert_issue';
 	public const RENEWAL_HOOK = 'wp_sam_cert_renewal_check';
 
+	/**
+	 * Certificate manager that runs the scheduled work.
+	 *
+	 * @var Certificate_Manager
+	 */
 	private Certificate_Manager $manager;
 
 	/**

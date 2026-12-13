@@ -13,6 +13,8 @@
  * A failed lookup (null here) is kept apart from "no records" (an empty
  * array): PHP's resolver failing says nothing about what the domain
  * publishes, so nothing here reports a record as missing on its account.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Looks up the MX, MTA-STS and TLS-RPT DNS records for a mail domain.
+ */
 final class Mail_Dns {
 
 	/** Exactly one record of the kind asked for. */
@@ -45,6 +50,7 @@ final class Mail_Dns {
 	 * "null MX" (RFC 7505, a target of ".") means the domain accepts no
 	 * mail, so it is left out.
 	 *
+	 * @param string $domain Mail domain.
 	 * @return array<int, string>|null Null when DNS couldn't be asked.
 	 */
 	public static function mx_hosts( string $domain ): ?array {
@@ -69,6 +75,7 @@ final class Mail_Dns {
 	 * The _mta-sts.<domain> record (RFC 8461 §3.1). Records that don't
 	 * start with v=STSv1 aren't MTA-STS records and are skipped.
 	 *
+	 * @param string $domain Mail domain.
 	 * @return array{status:string, id:?string}
 	 */
 	public static function sts_record( string $domain ): array {
@@ -101,6 +108,7 @@ final class Mail_Dns {
 	 * The _smtp._tls.<domain> record (RFC 8460 §3) that tells mail servers
 	 * where to send reports of failed TLS connections.
 	 *
+	 * @param string $domain Mail domain.
 	 * @return array{status:string, record:?string}
 	 */
 	public static function tls_rpt_record( string $domain ): array {
@@ -127,6 +135,8 @@ final class Mail_Dns {
 	 * TXT records at $name that match $pattern, each one's strings joined
 	 * without spaces (RFC 8461 §3.1, RFC 8460 §3).
 	 *
+	 * @param string $name    DNS name to query.
+	 * @param string $pattern Regular expression a record's joined text must match.
 	 * @return array<int, string>|null Null when DNS couldn't be asked.
 	 */
 	private static function txt_records( string $name, string $pattern ): ?array {
@@ -147,7 +157,13 @@ final class Mail_Dns {
 		return $matching;
 	}
 
-	/** @return array<int, array<string, mixed>>|null */
+	/**
+	 * Runs a DNS lookup, letting the wp_sam_pre_dns_lookup filter answer first.
+	 *
+	 * @param string $name DNS name to query.
+	 * @param int    $type DNS_* record type constant.
+	 * @return array<int, array<string, mixed>>|null Null when DNS couldn't be asked.
+	 */
 	private static function lookup( string $name, int $type ): ?array {
 		$pre = apply_filters( 'wp_sam_pre_dns_lookup', null, $name, $type );
 		if ( null !== $pre ) {

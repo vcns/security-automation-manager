@@ -1,6 +1,8 @@
 <?php
 /**
  * Scaleway Domains and DNS driver (domain/v2beta1 API, secret key).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through Scaleway DNS.
+ */
 class Provider_Scaleway extends Dns_Provider {
 
 	private const API = 'https://api.scaleway.com/domain/v2beta1';

@@ -19,6 +19,8 @@
  * of modern browser fingerprinting (Client Hints, Sec-Fetch-*, and
  * similar are not checked here) -- carried forward, see .roadmap/
  * phase4_plan.md's Phase 4C status.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Flags requests whose User-Agent claims a versioned mainstream browser but which send no Accept-Language header.
+ */
 final class Header_Consistency_Detector extends Detector {
 
 	private const BROWSER_TOKEN_PATTERN = '#Chrome/\d|Firefox/\d|Edg/\d|Edge/\d|Version/\d[\d.]*\s+Safari/\d#';

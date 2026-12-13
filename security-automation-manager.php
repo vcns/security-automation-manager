@@ -12,6 +12,8 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       vcns-security-automation-manager
  * Domain Path:       /languages
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -27,6 +29,8 @@ define( 'WP_SAM_VERSION', '2.16.0' );
  * Schema version. Increment whenever a database schema change is made.
  * maybe_upgrade_db() in Plugin compares this against the stored value and
  * calls Activator::activate() (which runs dbDelta) when they differ.
+ *
+ * Version history:
  *
  * v1 -- initial schema (7 tables)
  * v2 -- adds override_expires_at and override_owner to csp_policy_profiles

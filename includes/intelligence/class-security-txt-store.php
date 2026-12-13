@@ -19,6 +19,8 @@
  * is staleness: an Expires field in the past means the file's own contents
  * say they can no longer be trusted, exactly the kind of drift an
  * administrator would otherwise have no way to notice.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,12 +31,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches and caches the site's own security.txt fields and reports whether the file has expired.
+ */
 final class Security_Txt_Store {
 
 	private const WELL_KNOWN_PATH = '/.well-known/security.txt';
 	private const LEGACY_PATH     = '/security.txt';
 
-	/** @var callable(string):(array|\WP_Error) Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP GET function used to fetch security.txt.
+	 *
+	 * Same_Host_Fetcher (wp_remote_get() that never follows a redirect off this site) by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string):(array|\WP_Error)
+	 */
 	private $http_get;
 
 	/**
@@ -76,7 +87,11 @@ final class Security_Txt_Store {
 		return 'success' === $this->last_fetch_status();
 	}
 
-	/** @return array<string, array<int, string>> Field name => one or more values, in file order. */
+	/**
+	 * Returns the cached security.txt fields.
+	 *
+	 * @return array<string, array<int, string>> Field name => one or more values, in file order.
+	 */
 	public function fields(): array {
 		if ( null === $this->fields_cache ) {
 			$stored             = get_option( 'wp_sam_security_txt_fields', array() );
@@ -163,7 +178,12 @@ final class Security_Txt_Store {
 		);
 	}
 
-	/** @return array<string, array<int, string>> */
+	/**
+	 * Parses security.txt fields from a file body, skipping comments and lines that aren't fields.
+	 *
+	 * @param string $body Raw security.txt contents.
+	 * @return array<string, array<int, string>>
+	 */
 	private function parse( string $body ): array {
 		$lines = preg_split( '/\r\n|\r|\n/', $body );
 		if ( false === $lines ) {
@@ -186,7 +206,12 @@ final class Security_Txt_Store {
 		return $fields;
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Clears the cached fields and records that the site has no security.txt.
+	 *
+	 * @param string $message Status message to return.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_absent( string $message ): array {
 		delete_option( 'wp_sam_security_txt_fields' );
 		update_option( 'wp_sam_security_txt_refreshed_at', current_time( 'mysql', true ) );
@@ -200,7 +225,12 @@ final class Security_Txt_Store {
 		);
 	}
 
-	/** @return array{status:string, count:int, message:string} */
+	/**
+	 * Records a failed fetch, leaving the cached fields in place.
+	 *
+	 * @param string $message Failure message.
+	 * @return array{status:string, count:int, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_security_txt_last_fetch_status', 'failed' );
 

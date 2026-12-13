@@ -15,6 +15,8 @@
  * "must not claim causation where only correlation exists." A row simply
  * near another row in time is the entire signal; this class draws no
  * stronger conclusion than that ordering.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,12 +31,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Merges site changes, security drift and possible campaigns into one timeline.
+ */
 final class Change_Timeline_Builder {
 
 	/** Per-source row cap -- a safety valve, not a page size. */
 	public const SOURCE_CAP = 200;
 
-	/** @return array<int, array{when:string, type:string, event:string, risk_level:string, detail:string}> */
+	/**
+	 * Returns the merged timeline rows, newest first.
+	 *
+	 * @param Change_Log_Store $change_log Site change log store.
+	 * @param Drift_Store      $drift      Security drift store.
+	 * @param Campaign_Store   $campaigns  Possible campaign store.
+	 * @return array<int, array{when:string, type:string, event:string, risk_level:string, detail:string}>
+	 */
 	public static function fetch( Change_Log_Store $change_log, Drift_Store $drift, Campaign_Store $campaigns ): array {
 		$events = array();
 
@@ -112,7 +124,12 @@ final class Change_Timeline_Builder {
 		return $labels[ $change_type ] ?? $change_type;
 	}
 
-	/** @param array<string, mixed> $change */
+	/**
+	 * Returns the detail text of a site change: its name, plus the version change when known.
+	 *
+	 * @param array<string, mixed> $change Change log row.
+	 * @return string Detail text.
+	 */
 	private static function change_detail( array $change ): string {
 		$name = (string) $change['item_name'];
 		$old  = (string) $change['old_version'];

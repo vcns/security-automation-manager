@@ -12,6 +12,8 @@
  * never recomputes or overrides what that store already decided -- see
  * class docblock note on each *_area() method for exactly which field it
  * reads. Nothing here is a security decision.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,6 +31,9 @@ use WP_SAM\Intelligence\Drift_Store;
 use WP_SAM\Intelligence\Traffic_Policy_Store;
 use WP_SAM\Security\Dependency_Governance_Builder;
 
+/**
+ * Classifies existing security state into outcome-oriented protection-area statuses.
+ */
 class Protection_Status {
 
 	public const STATE_PROTECTED       = 'protected';

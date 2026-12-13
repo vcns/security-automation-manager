@@ -12,6 +12,8 @@
  * on the Baseline & Drift page via the existing Drift_Store::disposition()
  * flow, which naturally drops it out of all('unexplained') -- no separate
  * dismissal storage needed (see Recommendation_Dismissal_Store's docblock).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recommends reviewing unexplained drift that is high or critical risk.
+ */
 final class Recommendation_Rule_Unexplained_Drift implements Recommendation_Rule {
 
 	/**
@@ -33,7 +38,11 @@ final class Recommendation_Rule_Unexplained_Drift implements Recommendation_Rule
 		return 'unexplained_high_risk_drift';
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns one recommendation covering every unexplained high- or critical-risk drift item, or none.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function evaluate(): array {
 		$items = array_values(
 			array_filter(

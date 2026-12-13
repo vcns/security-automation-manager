@@ -18,6 +18,8 @@
  * starting with "." matches that domain's subdomains (HubSpot serves its
  * loaders from regional hosts such as js-eu1.hs-scripts.com). The list is
  * filterable via 'wp_sam_known_vendor_profiles'.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Recognises third-party vendors whose files change routinely, so they should be allowed by host rather than pinned by hash.
+ */
 final class Known_Vendor_Profiles {
 
 	public const FILTER = 'wp_sam_known_vendor_profiles';
@@ -175,7 +180,13 @@ final class Known_Vendor_Profiles {
 		return null;
 	}
 
-	/** @param array<int,string> $hosts */
+	/**
+	 * Whether a host matches one of a profile's host entries.
+	 *
+	 * @param string            $host  Origin host to check.
+	 * @param array<int,string> $hosts Exact hosts, or ".domain" entries matching any subdomain of domain.
+	 * @return bool
+	 */
 	private static function host_matches( string $host, array $hosts ): bool {
 		foreach ( $hosts as $candidate ) {
 			if ( str_starts_with( $candidate, '.' ) ) {

@@ -1,6 +1,8 @@
 <?php
 /**
  * DigitalOcean DNS driver (api.digitalocean.com v2, personal access token).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -13,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Publishes and removes ACME DNS-01 TXT records through DigitalOcean DNS.
+ */
 class Provider_DigitalOcean extends Dns_Provider {
 
 	private const API = 'https://api.digitalocean.com/v2';

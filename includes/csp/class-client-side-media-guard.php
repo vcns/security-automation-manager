@@ -27,6 +27,8 @@
  *
  * A site that has made in-browser processing work some other way can turn
  * it back on with a later-priority filter on the same hook.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -37,23 +39,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Turns off WordPress's in-browser media processing while the admin CSP is enforced.
+ */
 final class Client_Side_Media_Guard {
 
 	public const FILTER = 'wp_client_side_media_processing_enabled';
 
+	/**
+	 * Loads the stored CSP profiles.
+	 *
+	 * @var Policy_Data_Loader
+	 */
 	private Policy_Data_Loader $data_loader;
 
+	/**
+	 * Cached result of admin_enforced() for this request, or null before the first check.
+	 *
+	 * @var bool|null
+	 */
 	private ?bool $admin_enforced = null;
 
+	/**
+	 * Sets up the guard.
+	 *
+	 * @param Policy_Data_Loader|null $data_loader Profile loader; defaults to the database-backed one.
+	 */
 	public function __construct( ?Policy_Data_Loader $data_loader = null ) {
 		$this->data_loader = $data_loader ?? new Wpdb_Policy_Data_Loader();
 	}
 
+	/**
+	 * Hooks the guard into core's client-side media processing filter.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		add_filter( self::FILTER, array( $this, 'filter_enabled' ) );
 	}
 
 	/**
+	 * Filters whether WordPress may process uploaded media in the browser.
+	 *
 	 * @param mixed $enabled Core's value: true in a secure context.
 	 * @return bool False while the admin surface is enforced.
 	 */

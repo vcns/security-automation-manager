@@ -25,6 +25,8 @@
  * Scoped to the frontend surface only, matching Conflict_Detector's daily
  * probe: admin/login/api don't have a single representative URL that can be
  * fetched anonymously the way the homepage can.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -38,10 +40,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Checks daily that the frontend still serves the pinned Subresource Integrity hashes.
+ */
 class Dependency_Integrity_Monitor {
 
 	private const SURFACE = 'frontend';
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -96,6 +106,8 @@ class Dependency_Integrity_Monitor {
 	 * logged instead (without saying where it pointed) and nothing is
 	 * compared.
 	 *
+	 * @param string $surface Surface slug.
+	 * @param string $url     Page URL to fetch.
 	 * @return array<int,array{origin:string,resource_type:string}> Mismatches found.
 	 */
 	public function scan_surface( string $surface, string $url ): array {
@@ -168,7 +180,12 @@ class Dependency_Integrity_Monitor {
 
 	// ── Helpers ───────────────────────────────────────────────────────────────
 
-	/** The page's HTML, or null when it can't be read -- logging a redirect away from this site. */
+	/**
+	 * The page's HTML, or null when it can't be read -- logging a redirect away from this site.
+	 *
+	 * @param string $url Page URL to fetch.
+	 * @return string|null
+	 */
 	private function fetch_page( string $url ): ?string {
 		$response = ( new Same_Host_Fetcher() )->get(
 			$url,
@@ -196,6 +213,9 @@ class Dependency_Integrity_Monitor {
 	}
 
 	/**
+	 * Loads the pinned SRI hashes for a surface.
+	 *
+	 * @param string $surface Surface slug.
 	 * @return array<string,string> expected_sri keyed by "resource_type:origin", for
 	 *                               every immutable_pinned row on this surface.
 	 */

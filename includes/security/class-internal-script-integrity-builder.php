@@ -27,6 +27,8 @@
  * hashing here is purely additive hardening with no downside if left off,
  * so it gets the same opt-in treatment as the rest of the plugin's optional
  * pillars rather than being wired in unconditionally like the nonce.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -37,6 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Adds subresource integrity attributes to local script and stylesheet tags on enabled surfaces.
+ */
 class Internal_Script_Integrity_Builder extends Request_Surface {
 
 	public const PILLAR_KEY = 'internal-script-integrity';
@@ -142,6 +147,7 @@ class Internal_Script_Integrity_Builder extends Request_Surface {
 	 * read directly (a third-party origin, or a URL that doesn't map onto
 	 * any of this install's known local directories).
 	 *
+	 * @param string $url Script or stylesheet URL.
 	 * @return string|null Absolute, containment-checked realpath, or null.
 	 */
 	public static function resolve_local_path( string $url ): ?string {
@@ -209,6 +215,14 @@ class Internal_Script_Integrity_Builder extends Request_Surface {
 	 * when the file's size and mtime haven't changed since -- so an
 	 * unchanged file is never re-read on every request, only when it
 	 * actually changes (a plugin/theme update, a manual edit, anything).
+	 * Records the file in the internal asset inventory either way.
+	 *
+	 * @param string $resource_type Resource type, script or style.
+	 * @param string $path          Absolute local file path.
+	 * @param string $url           Resource URL.
+	 * @param string $surface       Surface slug.
+	 * @param string $handle        Script or style handle.
+	 * @return string|null Integrity value, or null when the file cannot be read.
 	 */
 	private function get_or_compute_hash( string $resource_type, string $path, string $url, string $surface, string $handle ): ?string {
 		if ( ! is_file( $path ) || ! is_readable( $path ) ) {

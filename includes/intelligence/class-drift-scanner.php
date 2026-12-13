@@ -13,6 +13,8 @@
  * scan() with no approved baseline does nothing (no drift without
  * something to diff against) -- it returns a status the caller can use to
  * prompt "capture an initial baseline" rather than silently no-op'ing.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,14 +25,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Compares the site's current state with the approved baseline and records each difference as drift.
+ */
 final class Drift_Scanner {
 
 	/** How far back to look for a plausibly-related Change_Log_Store entry. */
 	private const CORRELATION_WINDOW_HOURS = 48;
 
+	/**
+	 * Builder of the current state.
+	 *
+	 * @var Baseline_State_Builder
+	 */
 	private Baseline_State_Builder $state_builder;
+
+	/**
+	 * Store of baselines.
+	 *
+	 * @var Baseline_Store
+	 */
 	private Baseline_Store $baselines;
+
+	/**
+	 * Store of drift records.
+	 *
+	 * @var Drift_Store
+	 */
 	private Drift_Store $drifts;
+
+	/**
+	 * Change log used to explain drift.
+	 *
+	 * @var Change_Log_Store
+	 */
 	private Change_Log_Store $change_log;
 
 	/**
@@ -53,7 +81,11 @@ final class Drift_Scanner {
 		$this->change_log    = $change_log;
 	}
 
-	/** @return array{status:string, drift_count:int} */
+	/**
+	 * Diffs the current state against the approved baseline, recording new drift and resolving drift that has reverted.
+	 *
+	 * @return array{status:string, drift_count:int}
+	 */
 	public function scan(): array {
 		$baseline = $this->baselines->get_current();
 		if ( null === $baseline ) {
@@ -100,7 +132,9 @@ final class Drift_Scanner {
 	}
 
 	/**
-	 * @param array<int, array{category:string, surface:string, item_key:string, value:string}> $state
+	 * Indexes state rows by their category|surface|item_key key.
+	 *
+	 * @param array<int, array{category:string, surface:string, item_key:string, value:string}> $state State rows.
 	 * @return array<string, array{category:string, surface:string, item_key:string, value:string}>
 	 */
 	private function to_map( array $state ): array {
@@ -112,7 +146,12 @@ final class Drift_Scanner {
 		return $map;
 	}
 
-	/** @return array{0:string, 1:string, 2:string} */
+	/**
+	 * Splits a category|surface|item_key key into its three parts.
+	 *
+	 * @param string $key Map key.
+	 * @return array{0:string, 1:string, 2:string}
+	 */
 	private function parse_key( string $key ): array {
 		$parts = explode( '|', $key, 3 );
 		return array(
@@ -122,7 +161,14 @@ final class Drift_Scanner {
 		);
 	}
 
-	/** @return array{0:string, 1:string} [risk_level, risk_reason] */
+	/**
+	 * Assigns a risk level and reason to a drifted item.
+	 *
+	 * @param string     $category Drift category.
+	 * @param array|null $old      Baseline row, or null when the item is new.
+	 * @param array|null $current  Current row, or null when the item has gone.
+	 * @return array{0:string, 1:string} [risk_level, risk_reason]
+	 */
 	private function classify_risk( string $category, ?array $old, ?array $current ): array {
 		switch ( $category ) {
 			case 'core_version':
@@ -155,9 +201,14 @@ final class Drift_Scanner {
 	}
 
 	/**
+	 * Returns a note linking a drift to a recent recorded change, or an empty string.
+	 *
 	 * Worded as correlation only -- see class docblock.
 	 *
-	 * @param array<int, array<string, mixed>> $recent_log
+	 * @param string                           $category   Drift category.
+	 * @param string                           $item_key   Drifted item key.
+	 * @param array<int, array<string, mixed>> $recent_log Recent change log entries, most recent first.
+	 * @return string
 	 */
 	private function correlate( string $category, string $item_key, array $recent_log ): string {
 		if ( empty( $recent_log ) ) {

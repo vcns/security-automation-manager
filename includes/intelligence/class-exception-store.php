@@ -18,6 +18,8 @@
  *   automatic expiry) is also written to Audit_Log, since those are the
  *   moments this table's own "current state only" design would otherwise
  *   lose the story of what happened and why.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -30,6 +32,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores time-bound exceptions and records their lifecycle in the audit log.
+ */
 final class Exception_Store {
 
 	public const VALID_RISK_LEVELS = array( 'low', 'medium', 'high' );
@@ -37,6 +42,11 @@ final class Exception_Store {
 	public const STATUS_EXPIRED    = 'expired';
 	public const STATUS_REVOKED    = 'revoked';
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
 
 	/**
@@ -48,7 +58,11 @@ final class Exception_Store {
 		$this->audit = null !== $audit ? $audit : new Audit_Log();
 	}
 
-	/** @return array<int, array<string, mixed>> every stored exception, most recently created first. */
+	/**
+	 * Returns every stored exception, most recently created first.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all(): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_exceptions';
@@ -57,7 +71,12 @@ final class Exception_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * Returns one exception.
+	 *
+	 * @param int $id Exception id.
+	 * @return array<string, mixed>|null The exception row, or null when it does not exist.
+	 */
 	public function get( int $id ): ?array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_exceptions';
@@ -72,6 +91,10 @@ final class Exception_Store {
 	 * #179) or a posture-score row (issue #175) needs, so both can be built
 	 * against this rather than re-deriving the same "is this one currently
 	 * in force" logic independently.
+	 *
+	 * @param string $control Control the exception applies to.
+	 * @param string $surface Surface the exception applies to.
+	 * @return bool Whether such an exception is in force.
 	 */
 	public function has_active_for( string $control, string $surface ): bool {
 		global $wpdb;
@@ -207,6 +230,9 @@ final class Exception_Store {
 	 * both roadmap requirements, satisfied by requiring $reason here and
 	 * always writing an audit event, never by the row's own history alone.
 	 *
+	 * @param int    $id              Exception id.
+	 * @param string $new_expiry_date New expiry date, in any format strtotime() accepts.
+	 * @param string $reason          Reason for the extension.
 	 * @return array{success: bool, errors: array<int,string>}
 	 */
 	public function extend( int $id, string $new_expiry_date, string $reason ): array {
@@ -265,6 +291,9 @@ final class Exception_Store {
 	 * revocation" is a roadmap requirement. A reason is required for the
 	 * same auditability reason extend() requires one.
 	 *
+	 * @param int    $id         Exception id.
+	 * @param string $reason     Reason for the revocation.
+	 * @param string $revoked_by Who revoked it.
 	 * @return array{success: bool, errors: array<int,string>}
 	 */
 	public function revoke( int $id, string $reason, string $revoked_by ): array {
@@ -362,6 +391,7 @@ final class Exception_Store {
 	 * administrators before expiry" is a roadmap requirement. Called by
 	 * Exception_Scheduler's daily cron to decide what to email about.
 	 *
+	 * @param int $window_days Number of days ahead to look.
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function due_for_notice( int $window_days ): array {

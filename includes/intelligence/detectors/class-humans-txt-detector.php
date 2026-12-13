@@ -5,6 +5,8 @@
  * signal -- see that class's own docblock for why this is a low-severity,
  * observation-only positive signal rather than evidence of anything
  * adverse).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -15,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Records requests for humans.txt as a low-severity observation.
+ */
 final class Humans_Txt_Detector extends Pattern_Detector {
 
 	/**

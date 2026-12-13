@@ -10,6 +10,8 @@
  * "admin" that would collide with WordPress's own /wp-admin/. Severity is
  * capped at medium -- the roadmap is explicit that technology mismatch
  * alone is a reconnaissance signal, not something to treat as high/critical.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Matches requests for other CMSs' signature admin and install paths.
+ */
 final class Technology_Mismatch_Detector extends Pattern_Detector {
 
 	/**

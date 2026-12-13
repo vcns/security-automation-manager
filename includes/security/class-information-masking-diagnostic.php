@@ -18,6 +18,8 @@
  * same "observe real behaviour rather than infer it" approach already
  * used by Robots_Rules_Store and Tor_Exit_List_Store -- the only way to
  * know what a real visitor's browser actually receives.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,11 +30,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Probes the site's front page to report whether masked response headers are actually absent.
+ */
 final class Information_Masking_Diagnostic {
 
 	public const ITEMS = array( 'x-powered-by', 'server', 'x-pingback' );
 
-	/** @var callable(string):(array|\WP_Error) Real wp_remote_head() by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * HTTP HEAD request function.
+	 *
+	 * @var callable(string):(array|\WP_Error) Real wp_remote_head() by default; injectable so tests never make a real HTTP call.
+	 */
 	private $http_head;
 
 	/**
@@ -89,7 +98,11 @@ final class Information_Masking_Diagnostic {
 		);
 	}
 
-	/** @return array<string,string> item => 'masked'|'present'; empty before the first check. */
+	/**
+	 * Returns the stored result of the last successful check.
+	 *
+	 * @return array<string,string> item => 'masked'|'present'; empty before the first check.
+	 */
 	public function results(): array {
 		$stored = get_option( 'wp_sam_information_masking_diagnostic', array() );
 		return is_array( $stored ) ? $stored : array();
@@ -114,7 +127,12 @@ final class Information_Masking_Diagnostic {
 		return (string) get_option( 'wp_sam_information_masking_last_status', '' );
 	}
 
-	/** @return array{status:string, results:array<string,string>, message:string} */
+	/**
+	 * Records a failed check, keeping the previous results.
+	 *
+	 * @param string $message Explanation of the failure.
+	 * @return array{status:string, results:array<string,string>, message:string}
+	 */
 	private function record_failure( string $message ): array {
 		update_option( 'wp_sam_information_masking_last_status', 'failed' );
 

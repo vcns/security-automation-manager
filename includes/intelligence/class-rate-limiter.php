@@ -15,6 +15,8 @@
  * wp-cron loopback calls, a monitoring check, an office of staff behind one
  * address -- therefore kept counting up for hours and eventually "exceeded"
  * a per-minute limit it had never come close to in any single minute.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -25,11 +27,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Counts requests per IP and surface in fixed windows anchored to the first hit.
+ */
 final class Rate_Limiter {
 
-	/** @var callable():int Real time() by default; injectable so tests can move between windows. */
+	/**
+	 * Clock returning the current Unix time: real time() by default; injectable so tests can move between windows.
+	 *
+	 * @var callable():int
+	 */
 	private $clock;
 
+	/**
+	 * Constructor.
+	 *
+	 * @param callable|null $clock Returns the current Unix time; time() when omitted.
+	 */
 	public function __construct( ?callable $clock = null ) {
 		$this->clock = $clock ?? 'time';
 	}
@@ -39,6 +53,11 @@ final class Rate_Limiter {
 	 * current window. The window starts at the first hit and lasts
 	 * $window_seconds; the first hit after it ends starts a new window at 1.
 	 * A sustained flood still exceeds the limit in every window it spans.
+	 *
+	 * @param string $ip             IP address; an empty one is not counted.
+	 * @param string $surface        Surface slug.
+	 * @param int    $window_seconds Window length in seconds (minimum 1).
+	 * @return int Hits so far in the current window, or 0 for an empty IP.
 	 */
 	public function hit( string $ip, string $surface, int $window_seconds ): int {
 		if ( '' === $ip ) {

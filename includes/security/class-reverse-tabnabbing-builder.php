@@ -11,6 +11,8 @@
  * configurable value) purely for admin-UI and storage consistency; it has
  * nothing else in common with Header_Builder, so it extends Content_Rewriter
  * instead.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Adds rel="noopener" to front-end links that open in a new browsing context.
+ */
 class Reverse_Tabnabbing_Builder extends Content_Rewriter {
 
 	public const PILLAR_KEY = 'reverse-tabnabbing';

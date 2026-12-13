@@ -39,6 +39,8 @@
  *   offered.
  *
  * Every code must be a key of Iso_Countries::all() (CountryGroupsTest).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -49,6 +51,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Bundled reference table of country groupings used as a selection aid in the country block list.
+ */
 final class Country_Groups {
 
 	/**
@@ -66,7 +71,11 @@ final class Country_Groups {
 	 */
 	private const US_JURISDICTIONS = array( 'AS', 'GU', 'MP', 'PR', 'UM', 'US', 'VI' );
 
-	/** @return array<string, string> Category key => English label, in display order. */
+	/**
+	 * Returns the country group categories.
+	 *
+	 * @return array<string, string> Category key => English label, in display order.
+	 */
 	public static function categories(): array {
 		return array(
 			'continents'               => 'Continents (UN M49 regions)',

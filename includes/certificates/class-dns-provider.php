@@ -10,6 +10,8 @@
  *
  * Third parties can register additional providers through the
  * 'wp_sam_dns_providers' filter (slug => fully-qualified class name).
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -20,9 +22,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Base class for DNS providers that create and remove dns-01 challenge TXT records.
+ */
 abstract class Dns_Provider {
 
-	/** @var array<string,string> Decrypted credential map, keyed by field key. */
+	/**
+	 * Decrypted credential map, keyed by field key.
+	 *
+	 * @var array<string,string>
+	 */
 	protected array $credentials;
 
 	/**
@@ -60,12 +69,17 @@ abstract class Dns_Provider {
 
 	/**
 	 * Removes the TXT record created by create_txt_record().
+	 *
+	 * @param string $fqdn  Full record name, e.g. _acme-challenge.example.com.
+	 * @param string $value TXT value to remove.
 	 */
 	abstract public function delete_txt_record( string $fqdn, string $value ): void;
 
 	// ── Registry ──────────────────────────────────────────────────────────────
 
 	/**
+	 * Returns the registered DNS provider classes, filterable via wp_sam_dns_providers.
+	 *
 	 * @return array<string,class-string<Dns_Provider>> slug => class.
 	 */
 	public static function providers(): array {
@@ -151,6 +165,7 @@ abstract class Dns_Provider {
 	 * _acme-challenge.www.example.co.uk => [ '_acme-challenge.www.example.co.uk',
 	 * 'www.example.co.uk', 'example.co.uk', 'co.uk' ].
 	 *
+	 * @param string $fqdn Full record name.
 	 * @return array<int,string>
 	 */
 	protected function zone_candidates( string $fqdn ): array {
@@ -168,6 +183,10 @@ abstract class Dns_Provider {
 	/**
 	 * Relative record name within a zone: _acme-challenge.www for zone
 	 * example.co.uk and fqdn _acme-challenge.www.example.co.uk.
+	 *
+	 * @param string $fqdn Full record name.
+	 * @param string $zone Zone name.
+	 * @return string
 	 */
 	protected function relative_name( string $fqdn, string $zone ): string {
 		if ( $fqdn === $zone ) {
@@ -180,7 +199,12 @@ abstract class Dns_Provider {
 	/**
 	 * JSON request helper. Throws on transport errors and >=400 responses.
 	 *
+	 * @param string $method  HTTP method.
+	 * @param string $url     Request URL.
+	 * @param array  $headers Extra request headers.
+	 * @param mixed  $body    Request body to JSON-encode, or null for none.
 	 * @return array{status:int,body:array}
+	 * @throws \RuntimeException When the request fails or the API returns HTTP 400 or above.
 	 */
 	protected function request( string $method, string $url, array $headers = array(), $body = null ): array {
 		$args = array(
@@ -237,6 +261,13 @@ abstract class Dns_Provider {
 	 * Raw (non-JSON) request helper for providers speaking XML or
 	 * form-encoded protocols. Returns the body; throws on transport errors
 	 * and >=400 statuses.
+	 *
+	 * @param string      $method  HTTP method.
+	 * @param string      $url     Request URL.
+	 * @param array       $headers Request headers.
+	 * @param string|null $body    Raw request body, or null for none.
+	 * @return string
+	 * @throws \RuntimeException When the request fails or the API returns HTTP 400 or above.
 	 */
 	protected function request_raw( string $method, string $url, array $headers = array(), ?string $body = null ): string {
 		$args = array(

@@ -3,6 +3,8 @@
  * Admin view: CSP dashboard.
  * Shows per-surface policy profiles, source inventory, violations, scan log.
  * Rendered by Admin_UI::render_dashboard().
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

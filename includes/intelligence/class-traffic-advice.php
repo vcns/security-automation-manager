@@ -18,6 +18,8 @@
  * redirect, as application/trafficadvice+json. It keeps the advice for
  * between 10 minutes and 48 hours, 30 minutes when the response gives no
  * caching lifetime.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -28,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Validates and interprets /.well-known/traffic-advice content for prefetch proxies.
+ */
 final class Traffic_Advice {
 
 	public const PATH = '/.well-known/traffic-advice';
@@ -85,6 +90,7 @@ final class Traffic_Advice {
 	 * user_agent (proxies use only the first) and an entry that advises
 	 * nothing.
 	 *
+	 * @param string $content Traffic advice file content.
 	 * @return array<int, string>
 	 */
 	public static function problems( string $content ): array {
@@ -159,6 +165,7 @@ final class Traffic_Advice {
 	 * fraction the way the draft reads them. Null when the content isn't a
 	 * list or neither user agent has an entry.
 	 *
+	 * @param string $content Traffic advice file content.
 	 * @return array{user_agent:string, disallow:bool, fraction:float}|null
 	 */
 	public static function advice_for_prefetch_proxies( string $content ): ?array {
@@ -188,18 +195,33 @@ final class Traffic_Advice {
 		);
 	}
 
-	/** A JSON number from 0 to 1. The draft ignores anything else, which leaves all traffic allowed. */
+	/**
+	 * Whether a value is a JSON number from 0 to 1. The draft ignores anything else, which leaves all traffic allowed.
+	 *
+	 * @param mixed $value Decoded fraction value.
+	 * @return bool
+	 */
 	private static function is_fraction( mixed $value ): bool {
 		return ( is_int( $value ) || is_float( $value ) ) && $value >= 0 && $value <= 1;
 	}
 
-	/** Whether a response's Content-Type is the one proxies require. */
+	/**
+	 * Whether a response's Content-Type is the one proxies require.
+	 *
+	 * @param array $response HTTP response from the WordPress HTTP API.
+	 * @return bool
+	 */
 	public static function has_media_type( array $response ): bool {
 		$type = strtolower( trim( (string) wp_remote_retrieve_header( $response, 'content-type' ) ) );
 		return self::MEDIA_TYPE === trim( (string) strtok( $type, ';' ) );
 	}
 
-	/** Pretty-printed JSON with a trailing newline, as the editor shows it. */
+	/**
+	 * Pretty-printed JSON with a trailing newline, as the editor shows it.
+	 *
+	 * @param array $entries Traffic advice entries.
+	 * @return string
+	 */
 	private static function encode( array $entries ): string {
 		return (string) wp_json_encode( $entries, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
 	}

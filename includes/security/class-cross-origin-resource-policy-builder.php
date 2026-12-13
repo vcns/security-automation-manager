@@ -9,6 +9,8 @@
  * embedding one of this site's assets) from loading this site's own
  * resource, but it never breaks resources this site itself loads from
  * elsewhere.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -19,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Sends the Cross-Origin-Resource-Policy header on enabled surfaces.
+ */
 class Cross_Origin_Resource_Policy_Builder extends Pillar_Header_Builder {
 
 	public const PILLAR_KEY = 'cross-origin-resource-policy';

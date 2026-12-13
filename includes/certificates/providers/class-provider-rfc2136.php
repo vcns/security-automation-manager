@@ -10,6 +10,8 @@
  * Example BIND config:
  *   key "wp-sam" { algorithm hmac-sha256; secret "<base64>"; };
  *   zone "example.com" { ... update-policy { grant wp-sam name _acme-challenge.example.com. TXT; }; };
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -22,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * RFC 2136 dynamic DNS update provider, signed with TSIG, for ACME DNS-01 challenges.
+ */
 class Provider_Rfc2136 extends Dns_Provider {
 
 	private const ALGORITHMS = array(
@@ -159,6 +164,11 @@ class Provider_Rfc2136 extends Dns_Provider {
 	 * Appends a TSIG RR (RFC 8945 §4.3): the MAC covers the unsigned message
 	 * plus the TSIG "variables" (key name, class ANY, TTL 0, algorithm, time,
 	 * fudge, error, other-len).
+	 *
+	 * @param string $unsigned Wire-format DNS message without a TSIG record.
+	 * @param int    $id       DNS message ID.
+	 * @return string Signed wire-format message.
+	 * @throws \RuntimeException When the TSIG secret is not valid base64.
 	 */
 	private function append_tsig( string $unsigned, int $id ): string {
 		$algorithm = strtolower( trim( $this->credential( 'algorithm' ) ) );
@@ -250,6 +260,10 @@ class Provider_Rfc2136 extends Dns_Provider {
 	/**
 	 * Encodes a domain name into uncompressed wire format (canonical for
 	 * TSIG: lowercase).
+	 *
+	 * @param string $name Domain name.
+	 * @return string Wire-format name.
+	 * @throws \RuntimeException When a label exceeds 63 octets.
 	 */
 	private function encode_name( string $name ): string {
 		$wire = '';

@@ -8,6 +8,8 @@
  * Request_Surface's own methods delegate here so the two can never drift
  * apart -- see CONFLICT_PROBE_HEADER's own docblock for the one time they
  * already did.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -21,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Classifies the current request's surface and exposes its raw request components.
+ */
 final class Surface_Classifier {
 
 	/**
@@ -107,6 +112,9 @@ final class Surface_Classifier {
 	 * value) this class exists to preserve for. sanitize_text_field() is
 	 * built for sanitizing text meant for display, not for preserving a
 	 * raw request component for security analysis.
+	 *
+	 * @param string $key $_SERVER key to read.
+	 * @return string Unslashed value, or '' when it isn't set.
 	 */
 	private static function raw_server_value( string $key ): string {
 		if ( ! isset( $_SERVER[ $key ] ) ) {

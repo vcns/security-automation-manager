@@ -1,6 +1,8 @@
 <?php
 /**
  * Privileged CSP administration REST API.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -16,10 +18,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Registers and handles the privileged CSP administration REST routes.
+ */
 class Admin_Controller {
 
+	/**
+	 * Audit log used to record changes.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
+
+	/**
+	 * Policy version store.
+	 *
+	 * @var Policy_Version_Manager
+	 */
 	private Policy_Version_Manager $policy_versions;
+
+	/**
+	 * Automation settings store.
+	 *
+	 * @var Automation_Config
+	 */
 	private Automation_Config $automation_config;
 
 	/**

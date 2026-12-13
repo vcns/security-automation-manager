@@ -3,7 +3,7 @@
  * GET request for this site's own URLs that only follows a redirect when
  * it stays on the same host.
  *
- * wp_remote_get() follows up to five redirects by default, wherever they
+ * WordPress's wp_remote_get() follows up to five redirects by default, wherever they
  * point, and never tells the caller where it finally ended up. That is
  * wrong for a self-fetch: a site whose .htaccess sends non-approved IPs to
  * another domain would silently hand back that other site's robots.txt (or
@@ -19,6 +19,8 @@
  * Location. SAM knows this site's own address and nothing else: where a
  * redirect pointed is often another copy of the same site (staging and
  * production), and nothing in SAM may record, show or reason about one.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -29,20 +31,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches this site's own URLs, following redirects only while they stay on the same host.
+ */
 final class Same_Host_Fetcher {
 
 	private const MAX_REDIRECTS = 5;
 
 	private const REDIRECT_CODES = array( 301, 302, 303, 307, 308 );
 
-	/** @var callable(string, array):(array|\WP_Error) Real wp_remote_get() by default; injectable so tests never make a real HTTP call. */
+	/**
+	 * Real wp_remote_get() by default; injectable so tests never make a real HTTP call.
+	 *
+	 * @var callable(string, array):(array|\WP_Error)
+	 */
 	private $transport;
 
+	/**
+	 * Sets up the fetcher.
+	 *
+	 * @param callable|null $transport HTTP GET function; defaults to wp_remote_get().
+	 */
 	public function __construct( ?callable $transport = null ) {
 		$this->transport = $transport ?? static fn ( string $url, array $args ) => wp_remote_get( $url, $args );
 	}
 
 	/**
+	 * Sends a GET request, following only same-host redirects.
+	 *
+	 * @param string               $url  URL on this site to fetch.
 	 * @param array<string, mixed> $args wp_remote_get() arguments; 'redirection' is always forced to 0.
 	 * @return array|\WP_Error The final (non-redirect) response, or a WP_Error for an off-site redirect or too many redirects.
 	 */
@@ -84,12 +101,24 @@ final class Same_Host_Fetcher {
 		}
 	}
 
+	/**
+	 * Returns a URL's host, lowercased and without a leading "www.", for same-host comparison.
+	 *
+	 * @param string $url URL to read the host from.
+	 * @return string Normalised host, or '' when the URL has none.
+	 */
 	private static function normalise_host( string $url ): string {
 		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		return str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host;
 	}
 
-	/** Resolves a (possibly relative) Location header against the URL that returned it. */
+	/**
+	 * Resolves a (possibly relative) Location header against the URL that returned it.
+	 *
+	 * @param string $location Location header value.
+	 * @param string $base     URL whose response carried the header.
+	 * @return string Absolute URL.
+	 */
 	private static function resolve( string $location, string $base ): string {
 		if ( 1 === preg_match( '#^[a-z][a-z0-9+.-]*://#i', $location ) ) {
 			return $location;

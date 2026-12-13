@@ -21,7 +21,7 @@ preference.
 
 | # | Requirement | What "done" looks like |
 |---|---|---|
-| 1 | Follow WordPress coding standards | `composer run lint:phpcs` passes against `phpcs.xml.dist` (`WordPress-Extra` + `WordPressVIPMinimum`) |
+| 1 | Follow WordPress coding standards | `composer run lint:phpcs` passes against `phpcs.xml.dist` (`WordPress-Extra` + `WordPress-Docs` + `WordPressVIPMinimum`) |
 | 2 | Use capability checks | Every admin action gated on `current_user_can()` with the narrowest applicable capability (`manage_options` for this plugin's settings surfaces) |
 | 3 | Use nonces for state-changing administrator actions | `wp_verify_nonce()` / `check_admin_referer()` on every form POST and REST write; nonce action strings scoped per form, not shared globally |
 | 4 | Sanitize inputs | `sanitize_text_field()`, `absint()`, `sanitize_key()`, etc. applied at the point input enters the system, not deferred to output |

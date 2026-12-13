@@ -13,6 +13,8 @@
  * two most cleanly-hookable integrity signals. Reusing this same store
  * means they appear in Change_Timeline_Builder's merged view for free,
  * without Drift_Scanner needing to know either type exists.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -23,6 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores and reads the site change log (updates, activations, theme switches and admin account changes).
+ */
 final class Change_Log_Store {
 
 	public const CHANGE_TYPES = array( 'plugin_updated', 'plugin_activated', 'plugin_deactivated', 'theme_updated', 'theme_switched', 'core_updated', 'admin_account_created', 'admin_role_granted' );
@@ -57,7 +62,12 @@ final class Change_Log_Store {
 		);
 	}
 
-	/** @return array<int, array<string, mixed>> Every change within the last $hours, most recent first. */
+	/**
+	 * Returns the changes recorded within a recent window.
+	 *
+	 * @param int $hours Look-back window in hours (at least 1).
+	 * @return array<int, array<string, mixed>> Every change within the last $hours, most recent first.
+	 */
 	public function recent( int $hours ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_change_log';
@@ -75,7 +85,12 @@ final class Change_Log_Store {
 		return ! empty( $rows ) ? $rows : array();
 	}
 
-	/** @return array<int, array<string, mixed>> */
+	/**
+	 * Returns the most recent changes.
+	 *
+	 * @param int $limit Maximum number of rows (at least 1).
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function all( int $limit = 100 ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'sam_change_log';

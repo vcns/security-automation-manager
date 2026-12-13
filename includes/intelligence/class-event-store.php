@@ -33,6 +33,8 @@
  * `detail` blob's own copy of it -- distinct_ips()/active_detector_
  * surfaces() below back Campaign_Detector's correlation query, which needs
  * to count distinct sources cheaply and can't scan JSON to do it.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -43,6 +45,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Stores rate-limited, de-duplicated detector events and answers queries over them.
+ */
 final class Event_Store {
 
 	private const MAX_PER_HOUR_PER_DETECTOR_SURFACE = 500;
@@ -52,9 +57,18 @@ final class Event_Store {
 	private const SEVERITIES = array( 'low', 'medium', 'high', 'critical', 'unknown' );
 
 	/**
-	 * @param array<string,mixed> $detail Evidence fields (ip, user agent, method, path, and any
-	 *                                    detector-specific data), stored as-is (size-capped) in the
-	 *                                    detail JSON column.
+	 * Records a detector event, merging repeats from the same detector, surface and IP into one row.
+	 *
+	 * @param string              $detector_id     Detector ID.
+	 * @param string              $detector_family Detector family.
+	 * @param string              $surface         Surface slug; unknown values become 'frontend'.
+	 * @param string              $severity        Severity; unknown values become 'unknown'.
+	 * @param float|null          $confidence      Confidence score, or null when the detector gives none.
+	 * @param string              $ip              Source IP address.
+	 * @param array<string,mixed> $detail          Evidence fields (ip, user agent, method, path, and any
+	 *                                             detector-specific data), stored as-is (size-capped) in the
+	 *                                             detail JSON column.
+	 * @return void
 	 */
 	public function record( string $detector_id, string $detector_family, string $surface, string $severity, ?float $confidence, string $ip, array $detail ): void {
 		global $wpdb;
@@ -124,6 +138,9 @@ final class Event_Store {
 	 * within the last $since_hours -- the core signal Campaign_Detector
 	 * correlates on (.roadmap/phase3_early_plan.md §14).
 	 *
+	 * @param string $detector_id Detector ID.
+	 * @param string $surface     Surface slug.
+	 * @param int    $since_hours Window length in hours (minimum 1).
 	 * @return array<int, string>
 	 */
 	public function distinct_ips( string $detector_id, string $surface, int $since_hours ): array {
@@ -150,6 +167,7 @@ final class Event_Store {
 	 * at least one event in the last $since_hours -- what Campaign_Detector
 	 * iterates instead of guessing which detectors are even active.
 	 *
+	 * @param int $since_hours Window length in hours (minimum 1).
 	 * @return array<int, array{detector_id:string, detector_family:string, surface:string}>
 	 */
 	public function active_detector_surfaces( int $since_hours ): array {
@@ -187,6 +205,10 @@ final class Event_Store {
 	 * known, accepted staleness-at-the-edges tradeoff distinct_ips()/
 	 * active_detector_surfaces() above already carry, not a new compromise
 	 * introduced here.
+	 *
+	 * @param string $detector_id Detector ID.
+	 * @param int    $since_hours Window length in hours (minimum 1).
+	 * @return int Summed occurrence count.
 	 */
 	public function occurrences_since( string $detector_id, int $since_hours ): int {
 		global $wpdb;
@@ -218,6 +240,9 @@ final class Event_Store {
 	 * distinction: "A single request detected by multiple detector
 	 * families must not be presented as multiple suspicious requests unless
 	 * the label explicitly says 'detections'."
+	 *
+	 * @param int $since_hours Window length in hours (minimum 1).
+	 * @return int Summed occurrence count across all rows in the window.
 	 */
 	public function total_occurrences_since( int $since_hours ): int {
 		global $wpdb;

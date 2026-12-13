@@ -51,6 +51,8 @@
  * (GitHub issue #170) -- never a wpdb call this class makes itself, and
  * never a protected method a subclass can override. See Policy_Data_
  * Loader's own docblock for why.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -66,6 +68,9 @@ use WP_SAM\Modules\Feature_Gate;
 use WP_SAM\Security\Header_Builder;
 use WP_SAM\Security\Reporting_Endpoint;
 
+/**
+ * Builds each surface's Content Security Policy from its profile and approvals, and sends it as a response header.
+ */
 class Policy_Builder extends Header_Builder {
 
 	public const DEFAULT_ENFORCE_HEADER     = 'Content-Security-Policy';
@@ -75,7 +80,7 @@ class Policy_Builder extends Header_Builder {
 	public const REPORTING_TRANSPORT_BOTH   = 'both';
 
 	/**
-	 * sha256 hash of the empty string, base64-encoded -- always allowed in
+	 * SHA-256 hash of the empty string, base64-encoded -- always allowed in
 	 * script-src-attr/style-src-attr regardless of any admin approval, hash
 	 * inventory, or the unsafe-hashes bypass toggle's own hashes. An empty
 	 * attribute value can never execute or style anything: there is no
@@ -100,10 +105,10 @@ class Policy_Builder extends Header_Builder {
 	 * References: CSP3 WD-20260505; MDN; research.md R4.
 	 */
 	private const FORBIDDEN_DIRECTIVES = array(
-		'plugin-types',           // removed; plugins are gone from the web platform
-		'block-all-mixed-content', // obsolete; superseded by default browser auto-upgrade
-		'navigate-to',            // removed from CSP3 spec (was at-risk)
-		'prefetch-src',           // deprecated/non-standard; Chromium intent-to-remove
+		'plugin-types',           // Removed; plugins are gone from the web platform.
+		'block-all-mixed-content', // Obsolete; superseded by default browser auto-upgrade.
+		'navigate-to',            // Removed from CSP3 spec (was at-risk).
+		'prefetch-src',           // Deprecated/non-standard; Chromium intent-to-remove.
 	);
 
 	/**
@@ -334,11 +339,32 @@ class Policy_Builder extends Header_Builder {
 	 */
 	private const MAX_POLICY_STRING_BYTES = 7500;
 
+	/**
+	 * Feature gate.
+	 *
+	 * @var Feature_Gate
+	 */
 	private Feature_Gate $gate;
+
+	/**
+	 * Audit log for budget and size warnings, or null to log nothing.
+	 *
+	 * @var Audit_Log|null
+	 */
 	private ?Audit_Log $audit;
+
+	/**
+	 * Source of profiles, approved sources and hashes.
+	 *
+	 * @var Policy_Data_Loader
+	 */
 	private Policy_Data_Loader $data_loader;
 
-	/** The policy header line this request sent, kept so reassert_policy_header() can restore it. */
+	/**
+	 * The policy header line this request sent, kept so reassert_policy_header() can restore it.
+	 *
+	 * @var string
+	 */
 	private string $sent_policy_line = '';
 
 	/**
@@ -349,6 +375,10 @@ class Policy_Builder extends Header_Builder {
 	 * their own instead of subclassing this class to override a protected
 	 * method, which is exactly the trust-boundary widening #170 asks to
 	 * close.
+	 *
+	 * @param Feature_Gate            $gate        Feature gate.
+	 * @param Policy_Data_Loader|null $data_loader Policy input loader; the wpdb-backed loader when null.
+	 * @param Audit_Log|null          $audit       Audit log for budget and size warnings.
 	 */
 	public function __construct(
 		Feature_Gate $gate,
@@ -418,9 +448,13 @@ class Policy_Builder extends Header_Builder {
 	}
 
 	/**
-	 * admin-ajax.php also fires admin_init; its responses are JSON or HTML
-	 * fragments that never render as a page, so building a policy for each
+	 * Sends the admin policy header, except on admin-ajax.php requests.
+	 *
+	 * Requests to admin-ajax.php also fire admin_init; their responses are JSON
+	 * or HTML fragments that never render as a page, so building a policy for each
 	 * one would be pure overhead.
+	 *
+	 * @return void
 	 */
 	public function emit_admin_header(): void {
 		if ( wp_doing_ajax() ) {
@@ -429,6 +463,12 @@ class Policy_Builder extends Header_Builder {
 		$this->emit_header();
 	}
 
+	/**
+	 * Whether a profile's mode means a policy should be sent.
+	 *
+	 * @param array $profile Policy profile row.
+	 * @return bool True unless the profile is disabled.
+	 */
 	protected function is_profile_active( array $profile ): bool {
 		return 'disabled' !== $profile['mode'];
 	}
@@ -475,20 +515,32 @@ class Policy_Builder extends Header_Builder {
 	 * The one place this class calls header(). header() output can't be
 	 * observed from the CLI SAPI PHPUnit runs under, so tests override
 	 * this to capture exactly what a request would have been sent.
+	 *
+	 * @param string $line Full header line.
+	 * @return void
 	 */
 	protected function send_header( string $line ): void {
 		header( $line );
 	}
 
 	/**
-	 * header() without replacing a header of the same name, so both apply.
+	 * Calls header() without replacing a header of the same name, so both apply.
 	 * Only reassert_policy_header() uses it. Overridden in tests like
 	 * send_header().
+	 *
+	 * @param string $line Full header line.
+	 * @return void
 	 */
 	protected function add_header( string $line ): void {
 		header( $line, false );
 	}
 
+	/**
+	 * Returns the policy header name: the configured custom name, or the standard enforce or report-only header.
+	 *
+	 * @param bool $is_report_only Whether the profile is in report-only mode.
+	 * @return string Header name.
+	 */
 	public function get_policy_header_name( bool $is_report_only ): string {
 		$custom = self::sanitize_custom_policy_header_name( get_option( 'wp_sam_policy_header_name', '' ) );
 		if ( '' !== $custom ) {
@@ -715,7 +767,7 @@ class Policy_Builder extends Header_Builder {
 		foreach ( $sources as $src ) {
 			$dir = $src['directive'];
 			if ( in_array( $dir, $skip_host_sources_for, true ) ) {
-				continue; // host allowlists ignored when strict-dynamic is present
+				continue; // Host allowlists ignored when strict-dynamic is present.
 			}
 			if ( isset( $directives[ $dir ] ) && is_array( $directives[ $dir ] ) ) {
 				$host   = sanitize_text_field( (string) $src['source_host'] );
@@ -877,6 +929,13 @@ class Policy_Builder extends Header_Builder {
 	 * loads. Uses a transient counter rather than a DB query so the check
 	 * stays cheap on every request while a surface is over budget --
 	 * exactly the situation already generating the most load.
+	 *
+	 * @param string $surface   Surface slug.
+	 * @param string $event     Audit event name.
+	 * @param string $component Audit component name.
+	 * @param string $detail    Audit message.
+	 * @param string $severity  Audit severity.
+	 * @return void
 	 */
 	private function log_once_per_hour( string $surface, string $event, string $component, string $detail, string $severity ): void {
 		if ( null === $this->audit ) {
@@ -925,6 +984,11 @@ class Policy_Builder extends Header_Builder {
 	 * case-insensitively), or added later in build_policy_string() by an
 	 * enabled BYPASS_CATALOG entry for that directive. Only when it will do
 	 * attribute-context hashes for that directive take effect (CSP3 §6.1.2).
+	 *
+	 * @param array  $directives           Directives keyed by name.
+	 * @param string $directive            Directive to check.
+	 * @param array  $enabled_bypass_flags BYPASS_CATALOG flags enabled for this surface.
+	 * @return bool
 	 */
 	private function directive_will_have_unsafe_hashes( array $directives, string $directive, array $enabled_bypass_flags ): bool {
 		if ( ! isset( $directives[ $directive ] ) || ! is_array( $directives[ $directive ] ) ) {
@@ -950,10 +1014,15 @@ class Policy_Builder extends Header_Builder {
 	// Policy_Data_Loader's own for why this is the sole seam) ───────────────
 
 	/**
-	 * final because load_profile() is Header_Builder's own abstract
+	 * Loads the policy profile for a surface from the data loader.
+	 *
+	 * Final because load_profile() is Header_Builder's own abstract
 	 * contract (must stay at least protected to satisfy it) -- final
 	 * closes the one remaining subclass-override seam GitHub issue #170
 	 * objects to, without narrowing the visibility Header_Builder requires.
+	 *
+	 * @param string $surface Surface slug.
+	 * @return array|null Profile row, or null when none exists.
 	 */
 	final protected function load_profile( string $surface ): ?array {
 		return $this->data_loader->load_profile( $surface );

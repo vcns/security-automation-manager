@@ -17,6 +17,8 @@
  *
  * @var bool  $is_first_run
  * @var array $wp_sam_prefs Presentation_Preferences::get_for_user() result.
+ *
+ * @package WP_SAM
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

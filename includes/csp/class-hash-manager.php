@@ -33,6 +33,8 @@
  * Note: hash-based inline approval is an alternative to nonces when
  * the inline content is truly static. For dynamic inline blocks, nonces remain
  * the preferred path.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -46,6 +48,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Captures inline script and style blocks, records their CSP hashes and retires stale ones.
+ */
 class Hash_Manager {
 
 	/**
@@ -78,7 +83,18 @@ class Hash_Manager {
 	 */
 	private const DEFAULT_MAX_AGE_DAYS = 30;
 
+	/**
+	 * Audit log.
+	 *
+	 * @var Audit_Log
+	 */
 	private Audit_Log $audit;
+
+	/**
+	 * Feature gate.
+	 *
+	 * @var Feature_Gate
+	 */
 	private Feature_Gate $gate;
 
 	/**
@@ -89,10 +105,18 @@ class Hash_Manager {
 	 */
 	private array $captured_hashes = array();
 
-	/** ob_get_level() recorded at the moment this instance's own buffer opened, or null when none is open. */
+	/**
+	 * Value of ob_get_level() recorded at the moment this instance's own buffer opened, or null when none is open.
+	 *
+	 * @var int|null
+	 */
 	private ?int $buffer_level = null;
 
-	/** Which surface's buffer is currently open, or null. Used by the shutdown fallback -- see maybe_end_buffer_on_shutdown(). */
+	/**
+	 * Which surface's buffer is currently open, or null. Used by the shutdown fallback -- see maybe_end_buffer_on_shutdown().
+	 *
+	 * @var string|null
+	 */
 	private ?string $buffer_surface = null;
 
 	/**
@@ -255,7 +279,7 @@ class Hash_Manager {
 	 * not discarded, to reach and close our own buffer (PHP's buffer stack
 	 * is strictly LIFO, so there is no other way to reach it).
 	 *
-	 * @param string $surface  'frontend' | 'admin' | 'login'
+	 * @param string $surface  'frontend' | 'admin' | 'login'.
 	 */
 	private function flush_buffer( string $surface ): void {
 		if ( null === $this->buffer_level || ob_get_level() < $this->buffer_level ) {
@@ -314,6 +338,9 @@ class Hash_Manager {
 	 * an exact-content hash allowlist can never usefully cover regardless of
 	 * how the safety caps elsewhere in this class are tuned. A nonce,
 	 * unlike a hash, doesn't care that the content differs.
+	 *
+	 * @param string $html Captured page HTML.
+	 * @return string HTML with the nonce added to matching inline style blocks.
 	 */
 	private function inject_nonce_into_wp_inline_style_blocks( string $html ): string {
 		$nonce = Plugin_Nonce_Manager::get_instance_nonce();
@@ -562,6 +589,9 @@ class Hash_Manager {
 	 * corresponds to without storing the full (potentially large)
 	 * content. Previously this column had no writer at all and was
 	 * always NULL.
+	 *
+	 * @param string $content Hashed script or style content.
+	 * @return string
 	 */
 	private function summarize_context( string $content ): string {
 		$normalized = preg_replace( '/\s+/', ' ', trim( $content ) );
@@ -586,7 +616,7 @@ class Hash_Manager {
 	 * Called from Scheduler::run_daily_scan() and Scheduler::run_manual_scan().
 	 *
 	 * @param array<string,string> $current_hashes hash_value => fingerprint from current crawl/request.
-	 * @param string               $surface
+	 * @param string               $surface        CSP surface identifier.
 	 * @return int Number of hashes retired.
 	 */
 	public function retire_stale( array $current_hashes, string $surface ): int {
@@ -649,6 +679,7 @@ class Hash_Manager {
 	 * 'frontend' -- admin/login hashes had no working retirement path at
 	 * all before this.
 	 *
+	 * @param int $max_age_days Age in days after which an unseen active hash is retired.
 	 * @return int Number of rows retired.
 	 */
 	public function prune_stale_by_age( int $max_age_days = self::DEFAULT_MAX_AGE_DAYS ): int {
@@ -759,13 +790,22 @@ class Hash_Manager {
 		return $retired;
 	}
 
-	/** True when $context opens with a JSON object key -- see retire_json_data_hashes(). */
+	/**
+	 * True when $context opens with a JSON object key -- see retire_json_data_hashes().
+	 *
+	 * @param string $context Stored source context excerpt.
+	 * @return bool
+	 */
 	private static function is_json_data( string $context ): bool {
 		return 1 === preg_match( '/^\[?\s*\{\s*"(?:[^"\\\\]|\\\\.)*"\s*:/', $context );
 	}
 
 	/**
 	 * Returns all active hashes for a surface as 'sha256-{b64}' strings.
+	 *
+	 * @param string $surface   CSP surface identifier.
+	 * @param string $directive CSP directive the hashes apply to.
+	 * @return array
 	 */
 	public function get_active_hashes( string $surface, string $directive ): array {
 		global $wpdb;
@@ -868,6 +908,9 @@ class Hash_Manager {
 	 * Uses a transient counter rather than a COUNT(*) query so the check
 	 * stays cheap on every request that hashes new content -- exactly
 	 * the situation where the table is already under the most pressure.
+	 *
+	 * @param string $surface CSP surface identifier.
+	 * @return bool
 	 */
 	private function allow_new_hash_insert( string $surface ): bool {
 		$limit = (int) apply_filters( 'wp_sam_max_new_hashes_per_hour', self::MAX_NEW_HASHES_PER_HOUR, $surface );

@@ -21,6 +21,8 @@
  * A hash computed here is only ever *suggested* or *compared*. Nothing in
  * this class writes to the database, and no caller approves a hash without
  * an administrator's click.
+ *
+ * @package WP_SAM
  */
 
 declare( strict_types=1 );
@@ -31,6 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fetches an allowed third-party dependency URL and computes its SRI hash.
+ */
 final class Dependency_Sri_Fetcher {
 
 	/** The shape ajax_classify_dependency() already accepts for expected_sri. */
@@ -58,6 +63,9 @@ final class Dependency_Sri_Fetcher {
 	 * The hash algorithm an SRI value was computed with ('sha256', 'sha384'
 	 * or 'sha512'), or null when the value isn't a single well-formed SRI
 	 * hash.
+	 *
+	 * @param string $sri SRI value.
+	 * @return string|null Algorithm name, or null when the value isn't a single well-formed SRI hash.
 	 */
 	public static function algorithm_of( string $sri ): ?string {
 		$sri = trim( $sri );
@@ -67,7 +75,13 @@ final class Dependency_Sri_Fetcher {
 		return 'sha' . $matches[1];
 	}
 
-	/** Whether $url is https:// and on exactly $row_origin. */
+	/**
+	 * Whether $url is https:// and on exactly $row_origin.
+	 *
+	 * @param string $url        URL to check.
+	 * @param string $row_origin Origin of the sam_dependency_inventory row.
+	 * @return bool
+	 */
 	public static function is_allowed_url( string $url, string $row_origin ): bool {
 		return null === self::url_error( $url, $row_origin );
 	}
@@ -75,6 +89,9 @@ final class Dependency_Sri_Fetcher {
 	/**
 	 * Fetches $url and returns its SRI hash under $algorithm.
 	 *
+	 * @param string $url        URL to fetch.
+	 * @param string $row_origin Origin of the sam_dependency_inventory row; the URL must match it.
+	 * @param string $algorithm  Hash algorithm; anything outside ALGORITHMS falls back to DEFAULT_ALGORITHM.
 	 * @return array{ok:bool, hash?:string, error?:string, status?:int}
 	 */
 	public static function fetch_and_hash( string $url, string $row_origin, string $algorithm = self::DEFAULT_ALGORITHM ): array {
@@ -133,6 +150,13 @@ final class Dependency_Sri_Fetcher {
 		);
 	}
 
+	/**
+	 * Checks a URL against the https:// and same-origin rules.
+	 *
+	 * @param string $url        URL to check.
+	 * @param string $row_origin Origin of the sam_dependency_inventory row.
+	 * @return string|null An ERROR_* code, or null when the URL is allowed.
+	 */
 	private static function url_error( string $url, string $row_origin ): ?string {
 		$url = trim( $url );
 		if ( '' === $url ) {
