@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows semantic versioning for plugin releases.
 
+## [2.16.1] - 2026-12-13
+
+### Fixed
+
+- **Internal planning documents shipped in the package** (#506). `.roadmap/` (the Phase 3 and Phase 4 plans and the superseded SAM Portal plan) is tracked in git but wasn't in `.distignore`, so it was in every package, including WordPress.org's `tags/2.15.0` and `tags/2.16.0`. It is now excluded with the other developer documentation, and `development-build.yml`'s ZIP structure check fails if it reappears.
+
+### Changed
+
+- **Code documentation** (#507). PHPCS also checks `WordPress-Docs`, and all 1,617 findings it reported are fixed:
+  - `@package WP_SAM` in every PHP file's docblock;
+  - class, property (`@var`) and function docblocks written from the code, with the missing `@param`, `@return` and `@throws` tags;
+  - docblocks that disagreed with their signatures corrected, among them `Policy_Change_Manager::propose_source()`, `Custom_Rule_Store::get()`, `update()` and `save()`, and `Same_Host_Fetcher::get()`.
+
+  Comments and whitespace only. For all 267 changed PHP files, the token stream without comments and whitespace is identical before and after.
+- **Agent tool folders** (#508). `.gitignore` and `.distignore` exclude `.claude-flow/` and `.swarm/`.
+
 ## [2.16.0] - 2026-11-30
 
 ### Fixed
